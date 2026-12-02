@@ -8,29 +8,31 @@ SavrenAI is a Python control plane inspired by *Meta-Harness:
 End-to-End Optimization of Model Harnesses* (arXiv:2603.28052v1). It runs an
 adversarial candidate-search loop: **propose → review → gate 1 → adjudicate →
 gate 2 → log → repeat**. See [docs/adversarial-loop.md](docs/adversarial-loop.md).
+System diagrams live in [ARCH.md](ARCH.md); benchmark coverage is planned in
+[docs/benchmark-roadmap.md](docs/benchmark-roadmap.md).
 
 ## Layout
 
-- `meta_harness/pipeline.py` — the adversarial search loop.
-- `meta_harness/prompts/` — stage prompts loaded at runtime.
-- `meta_harness/agent.py` — bounded tool loop for answer mode.
-- `meta_harness/tools.py` — read / write / edit / bash / web / browser tools.
-- `meta_harness/docker_gate.py` — constrained Docker execution.
-- `meta_harness/openrouter.py` — model provider client.
-- `meta_harness/session.py` — JSONL trajectory persistence.
-- `meta_harness/tui.py` — full-screen curses TUI.
-- `meta_harness/progress.py` — live `--optimize` progress dashboard.
-- `scripts/ab_pi.py` — headless A/B comparison against Pi.
-- `scripts/prove_advantage.py` — deterministic gate-2 and reviewer proofs.
-- `scripts/search_harness.py` — harness configuration search and Pareto archive.
-- `scripts/regression.py` — run one permanent benchmark regression entry.
-- `benchmarks/regression/` — pinned regression entries with prompts and checks.
-- `benchmarks/headtohead/` — single-file seed corpus for the A/B runner.
-- `benchmarks/repo/` — multi-file agentic corpus with hidden tests.
-- `benchmarks/independent/` — vendored real-project tasks with project tests
+- `meta_harness/pipeline.py` - the adversarial search loop.
+- `meta_harness/prompts/` - stage prompts loaded at runtime.
+- `meta_harness/agent.py` - bounded tool loop for answer mode.
+- `meta_harness/tools.py` - read / write / edit / bash / web / browser tools.
+- `meta_harness/docker_gate.py` - constrained Docker execution.
+- `meta_harness/openrouter.py` - model provider client.
+- `meta_harness/session.py` - JSONL trajectory persistence.
+- `meta_harness/tui.py` - full-screen curses TUI.
+- `meta_harness/progress.py` - live `--optimize` progress dashboard.
+- `scripts/ab_pi.py` - headless A/B comparison against Pi.
+- `scripts/prove_advantage.py` - deterministic gate-2 and reviewer proofs.
+- `scripts/search_harness.py` - harness configuration search and Pareto archive.
+- `scripts/regression.py` - run one permanent benchmark regression entry.
+- `benchmarks/regression/` - pinned regression entries with prompts and checks.
+- `benchmarks/headtohead/` - single-file seed corpus for the A/B runner.
+- `benchmarks/repo/` - multi-file agentic corpus with hidden tests.
+- `benchmarks/independent/` - vendored real-project tasks with project tests
   (excluded from formatting and audit).
-- `tests/` — offline unit tests.
-- `runs/` — per-run candidate artifacts (generated).
+- `tests/` - offline unit tests.
+- `runs/` - per-run candidate artifacts (generated).
 
 ## Style rules (strict)
 
@@ -68,7 +70,7 @@ All of the above must pass before opening a PR.
 
 Adversarial-stage prompts live in `meta_harness/prompts/*.md`. Load with
 `from meta_harness.prompts import load` and `load("proposer")`. Keep the
-one-liner headers in place — the `SequenceClient` test classifies stages by
+one-liner headers in place - the `SequenceClient` test classifies stages by
 scanning for `proposer` and `reviewer` in the system string.
 
 `agent.md` is the interactive agent's system prompt. It instructs the agent

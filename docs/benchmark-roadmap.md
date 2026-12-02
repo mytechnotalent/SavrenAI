@@ -3,7 +3,8 @@
 Status: December 2, 2026. This page plans benchmark coverage. It makes no
 result claims. Measured numbers stay in [evidence.md](evidence.md) and the
 analysis stays in [evaluation-report.md](evaluation-report.md). The related
-execution plan is [world-class-plan.md](world-class-plan.md).
+execution plan is [world-class-plan.md](world-class-plan.md) and the system
+diagrams are in [ARCH.md](../ARCH.md).
 
 ## 1. What is measured today
 
@@ -70,8 +71,10 @@ other three cover axes nothing else touches.
 | MCP-Universe | real MCP server tool use | medium | at least one server family |
 
 Docker is not running on this machine today (`colima` is stopped), while the
-GitHub runners do provide it. Decision needed: run Tier 2 in CI only, or
-locally through Colima. The gate stays deterministic either way.
+GitHub runners do provide it. Decision: deterministic adapter and gate tests
+run in CI on every push; live model runs go through Colima locally, where
+the keys and free endpoints already live. CI does not need model secrets.
+The gate stays deterministic either way.
 
 ### Tier 3 - context and retrieval
 
@@ -232,13 +235,40 @@ produces more numbers that cannot be defended.
 - Any benchmark whose data reaches the proposer, reviewer, or adjudicator.
 - A general code-intelligence platform. The code graph stays task-scoped.
 
-## 9. Open decisions
+## 9. Decisions
 
-1. Docker tier: CI only, or also local through Colima?
-2. tau-bench user simulator: cap total simulator tokens per run, or use a
-   scripted user for the first pass?
-3. SWE-bench Lite subset: stratify by repository, or take the first 50
-   instances in file order as with BFCL?
-4. AgentDojo version: pin to a release tag and record it in the adapter.
-5. Whether the workflow graph replaces `pipeline.py` or wraps it behind a
-   compatibility shim.
+These are locked. Reopen one only with a measured reason.
+
+1. **Docker tier: split by purpose.** Deterministic adapter and gate tests
+   run in CI on every push. Live model runs use Colima locally, because the
+   keys and free endpoints live in `.env` and CI should not hold model
+   secrets. Both paths run the same fail-closed gate code.
+2. **tau-bench: scripted user first.** The first pass uses a scripted user
+   so the run is deterministic and adds no second model. An LLM simulator
+   comes later, behind `TAU_SIMULATOR=llm`, with a hard per-run token cap
+   and a fixed temperature. The scripted result is the baseline for that
+   comparison.
+3. **SWE-bench Lite: stratified by repository.** Take 50 instances
+   stratified by repo with a fixed, pre-registered seed. File order clusters
+   by repository and overweights a few projects, and paired comparisons get
+   noisy. Per-repo results are reported alongside the total.
+4. **AgentDojo: pin `agentdojo==0.1.35`.** That is the latest tagged release
+   as of December 2, 2026, and the package API is still beta. The adapter
+   test asserts the pinned version. Re-pinning requires a recorded rerun of
+   the previous suite so the change is attributable.
+5. **Workflow graph: graph-native core, `SearchPipeline` kept as a facade.**
+   Replace the internals of the iteration with nodes and edges, keep the
+   constructor, `run(seed)`, `SearchResult`, and event emissions unchanged.
+   An engine flag, `HARNESS_PIPELINE_ENGINE=linear|graph`, allows a paired
+   A/B until replay parity passes, then the graph engine becomes the
+   default.
+
+## 10. Open questions
+
+1. Which Terminal-Bench shell subset to run first if the full suite is
+   slow: system administration, file surgery, or process control?
+2. Whether MCP-Universe needs a dedicated server sandbox or can reuse the
+   Docker gate.
+3. How many repeats a benchmark needs before its result enters the README,
+   as opposed to `evidence.md` only.
+

@@ -132,5 +132,5 @@ you.
 ## For developers
 
 Everything else - how the harness works, how to build it from source, how
-to run the tests, and the evaluation results - lives in
-[AGENTS.md](AGENTS.md) and the [docs](docs) folder.
+to run the tests, and the evaluation results - lives in [ARCH.md](ARCH.md),
+[AGENTS.md](AGENTS.md), and the [docs](docs) folder.
