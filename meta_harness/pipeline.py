@@ -9,6 +9,7 @@ from datetime import timezone
 from pathlib import Path
 from typing import Callable
 
+from . import evidence_graph
 from ._json_util import json_value
 from .chat_model import ChatModel
 from .docker_gate import DockerGate
@@ -577,7 +578,7 @@ class SearchPipeline:
         """
         return {
             "seed": seed,
-            "history": history,
+            "history": [_public_candidate(item) for item in history],
             "tasks": self._manifest_prompts(),
             "web": self._web(seed),
         }
@@ -1598,10 +1599,123 @@ class SearchPipeline:
         """
         for item in evaluated:
             completed = self._completed(item, final)
+            completed = self._with_evidence(completed, history, iteration)
             history.append(completed)
             self._write_artifact(iteration, completed)
             self._emit_candidate(iteration, completed)
-        return history, self._best_or_current(winner, final)
+        recorded = self._recorded_final(history, final)
+        return history, self._best_or_current(winner, recorded)
+
+    def _recorded_final(
+        self, history: list[Candidate], final: Candidate | None
+    ) -> Candidate | None:
+        """Return the recorded copy of the final candidate.
+
+        Parameters
+        ----------
+        history : list[Candidate]
+            Updated history.
+        final : Candidate or None
+            Final-gate result.
+
+        Returns
+        -------
+        Candidate or None
+            Recorded final candidate with evidence attached.
+        """
+        if final is None:
+            return None
+        matches = [
+            item for item in history if item.candidate_id == final.candidate_id
+        ]
+        return matches[0] if matches else final
+
+    def _with_evidence(
+        self,
+        candidate: Candidate,
+        history: list[Candidate],
+        iteration: int,
+    ) -> Candidate:
+        """Attach evidence-graph data to a finalized candidate.
+
+        Parameters
+        ----------
+        candidate : Candidate
+            Finalized candidate.
+        history : list[Candidate]
+            Prior records.
+        iteration : int
+            Current iteration number.
+
+        Returns
+        -------
+        Candidate
+            Candidate with evidence data, or the input when disabled.
+        """
+        if evidence_graph.mode() == "off":
+            return candidate
+        record = self._evidence_record(candidate, history)
+        self._write_evidence(candidate, iteration, record)
+        self._emit_evidence(candidate, record)
+        return replace(candidate, evidence=record)
+
+    def _evidence_record(self, candidate: Candidate, history: list) -> dict:
+        """Run the evidence check for one candidate.
+
+        Parameters
+        ----------
+        candidate : Candidate
+            Finalized candidate.
+        history : list[Candidate]
+            Prior records.
+
+        Returns
+        -------
+        dict
+            Evidence record.
+        """
+        return evidence_graph.check_candidate(candidate, history, self.config)
+
+    def _write_evidence(
+        self, candidate: Candidate, iteration: int, record: dict
+    ) -> None:
+        """Write the evidence graph next to the candidate artifact.
+
+        Parameters
+        ----------
+        candidate : Candidate
+            Finalized candidate.
+        iteration : int
+            Current iteration number.
+        record : dict
+            Evidence record.
+
+        Returns
+        -------
+        None
+            ``evidence.json`` is written.
+        """
+        path = self._candidate_dir(candidate, iteration) / "evidence.json"
+        path.write_text(json.dumps(record, indent=2, default=str))
+
+    def _emit_evidence(self, candidate: Candidate, record: dict) -> None:
+        """Emit one evidence-check event.
+
+        Parameters
+        ----------
+        candidate : Candidate
+            Candidate under check.
+        record : dict
+            Evidence record.
+
+        Returns
+        -------
+        None
+            Event is emitted.
+        """
+        fields = {"candidate_id": candidate.candidate_id}
+        fields["verdict"] = record["verdict"]
+        self._emit("evidence_checked", **fields)
 
     def _completed(
         self, item: Candidate, final: Candidate | None
@@ -1661,6 +1775,8 @@ class SearchPipeline:
             Updated winner.
         """
         if not candidate.dynamic_test.get("final_passed"):
+            return winner
+        if not evidence_graph.allows_ratchet(candidate):
             return winner
         if winner is None or _better(candidate, winner):
             return candidate
@@ -2076,6 +2192,24 @@ class SearchPipeline:
             "score": 0.0,
             "error": "adversarial review blocked candidate",
         }
+
+
+def _public_candidate(candidate: Candidate) -> dict:
+    """Return a history record with redacted evidence.
+
+    Parameters
+    ----------
+    candidate : Candidate
+        Candidate record.
+
+    Returns
+    -------
+    dict
+        Candidate fields with a public evidence summary.
+    """
+    fields = dict(candidate.__dict__)
+    fields["evidence"] = evidence_graph.public_verdict(candidate)
+    return fields
 
 
 def _rounds(limit: int, should_stop: Callable[[], bool]):

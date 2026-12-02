@@ -44,6 +44,10 @@ OPTION_SPECS = [
     (("--baseline",), {"action": "store_true"}),
     (("--no-review-tests",), {"action": "store_true"}),
     (("--flake-runs",), {"type": int, "default": 2}),
+    (
+        ("--evidence-graph",),
+        {"choices": ("off", "advisory", "enforce"), "default": None},
+    ),
     (("--no-web",), {"action": "store_true"}),
     (("--lean",), {"action": "store_true"}),
     (("--repo",), {"action": "store_true"}),
@@ -181,11 +185,30 @@ def _run_optimize(args: Arguments) -> None:
     None
         The search runs and its outcome is displayed.
     """
+    _apply_evidence(args)
     pipeline = SearchPipeline(_config(args))
     if _use_progress():
         ProgressTUI(pipeline, args.seed or "").run()
     else:
         _run_optimize_plain(pipeline, args)
+
+
+def _apply_evidence(args: Arguments) -> None:
+    """Apply the evidence-graph command-line override.
+
+    Parameters
+    ----------
+    args : Arguments
+        Parsed command-line options.
+
+    Returns
+    -------
+    None
+        The environment is updated when the flag is present.
+    """
+    value = getattr(args, "evidence_graph", None)
+    if value:
+        os.environ["HARNESS_EVIDENCE_GRAPH"] = value
 
 
 def _use_progress() -> bool:

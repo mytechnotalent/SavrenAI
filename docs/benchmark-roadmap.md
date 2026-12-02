@@ -2,7 +2,9 @@
 
 Status: December 2, 2026. This page plans benchmark coverage. It makes no
 result claims. Measured numbers stay in [evidence.md](evidence.md) and the
-analysis stays in [evaluation-report.md](evaluation-report.md). The related
+analysis stays in [evaluation-report.md](evaluation-report.md). The official
+benchmark map and current standing are in
+[official-benchmarks.md](official-benchmarks.md). The related
 execution plan is [world-class-plan.md](world-class-plan.md) and the system
 diagrams are in [ARCH.md](../ARCH.md).
 

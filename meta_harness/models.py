@@ -17,6 +17,7 @@ class Candidate:
     dynamic_test: dict[str, Any] = field(default_factory=dict)
     gate1: dict[str, Any] = field(default_factory=dict)
     gate2: dict[str, Any] = field(default_factory=dict)
+    evidence: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

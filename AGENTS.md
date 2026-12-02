@@ -7,13 +7,15 @@ Guidance for humans and coding agents contributing to SavrenAI.
 SavrenAI is a Python control plane inspired by *Meta-Harness:
 End-to-End Optimization of Model Harnesses* (arXiv:2603.28052v1). It runs an
 adversarial candidate-search loop: **propose → review → gate 1 → adjudicate →
-gate 2 → log → repeat**. See [docs/adversarial-loop.md](docs/adversarial-loop.md).
+gate 2 → evidence → log → repeat**. See
+[docs/adversarial-loop.md](docs/adversarial-loop.md).
 System diagrams live in [ARCH.md](ARCH.md); benchmark coverage is planned in
 [docs/benchmark-roadmap.md](docs/benchmark-roadmap.md).
 
 ## Layout
 
 - `meta_harness/pipeline.py` - the adversarial search loop.
+- `meta_harness/evidence_graph.py` - deterministic claim-to-artifact checks.
 - `meta_harness/prompts/` - stage prompts loaded at runtime.
 - `meta_harness/agent.py` - bounded tool loop for answer mode.
 - `meta_harness/tools.py` - read / write / edit / bash / web / browser tools.

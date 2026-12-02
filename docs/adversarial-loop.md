@@ -16,7 +16,8 @@ flowchart LR
     REV -->|passed| G1[Docker gate 1]
     G1 --> ADJ[Adjudicator]
     ADJ --> G2[Docker gate 2]
-    G2 --> LOG[Persist artifact]
+    G2 --> EV[Evidence graph]
+    EV --> LOG[Persist artifact]
     LOG --> TGT{Target reached<br/>or budget exhausted?}
     TGT -->|No| PROP
     TGT -->|Yes| WIN[Verified winner]
@@ -29,6 +30,7 @@ flowchart LR
 | Gate 1 | Score the manifest and run reviewer tests under the same constraints. | Docker gate abstraction plus `task_evaluator.score_review_tests` | Non-zero exit, timeout, or a failing reviewer test is scored `0.0`. |
 | Adjudicator | Rank non-dominated survivors by score and elapsed time. | `meta_harness/prompts/adjudicator.md` | Invalid selection falls back to the best score. |
 | Gate 2 | Independent check: unseen split, differential against the incumbent, and repeated runs. | Docker gate abstraction plus manifest reruns | Flaky or dominated candidates are rejected. |
+| Evidence graph | Resolve stated claims to recorded artifacts with deterministic rules and emit `verified`, `unverified`, or `contradicted`. | `meta_harness/evidence_graph.py` | `enforce` refuses to ratchet a winner that is not `verified`. |
 | Log | Persist source, review, gate result, and the adjudication outcome for each candidate. | `runs/iteration-N/candidate-ID/candidate.json` | — |
 
 ## Why two gates
@@ -47,6 +49,29 @@ Gate 1 and Gate 2 results are stored separately in `gate1` and `gate2`, and a
 event is emitted for the live dashboard. Divergence indicates either
 nondeterminism or an overfit candidate, which is exactly what the second gate
 exists to catch.
+
+## The evidence graph
+
+Gate 2 answers "did it score higher". The evidence graph answers a different
+question: "does the record support what the candidate and its reviewer claim".
+It runs after Gate 2 and before the winner ratchet, uses no model, and writes
+`evidence.json` next to `candidate.json`.
+
+Five deterministic rules produce findings:
+
+| Rule | Question | Failure |
+|---|---|---|
+| Claims | Does every stated score or accuracy resolve to a recorded value? | Warning when a claim is absent from the artifacts. |
+| Provenance | Does the winning score trace to a gate, with a Gate 2 manifest or command distinct from Gate 1? | Failure on an unrecorded score, reused manifest, or reused command; warning when Gate 2 is not independent. |
+| Reruns | Do Gate 2 repeats agree, and do the two gates agree? | Failure on flaky reruns or gate disagreement; warning when a winner has no rerun evidence. |
+| Tests | Do enabled reviewer tests exist and exercise behavior? | Failure when reviewer tests failed; warning for missing or constant-only tests. |
+| Reuse | Is the artifact or proposal new? | Failure when a winner reuses an earlier artifact; warning for a duplicate proposal. |
+
+The verdict is `contradicted` if any rule fails, `unverified` if any rule
+warns, and `verified` only when every rule passes. `HARNESS_EVIDENCE_GRAPH`
+selects the behavior: `off` skips the check, `advisory` records it, and
+`enforce` keeps the existing winner unless the candidate is `verified`. The
+proposer sees only the verdict and rule names, never the finding details.
 
 ## Test-time verification
 

@@ -61,6 +61,20 @@ Multi-file corpus (`benchmarks/repo/`, 4 tasks with hidden tests):
 
 Reproduce with `scripts/ab_pi.py`; see the README for the exact command.
 
+## 4. Evidence graph rejects unsupported claims (proven, deterministic)
+
+`meta_harness/evidence_graph.py` checks five rules with no model call:
+claim resolution, score provenance, rerun agreement, reviewer-test activity,
+and artifact or proposal reuse. Each rule is covered by an offline test in
+`tests/test_evidence_graph.py`, including all three verdicts and the
+`enforce` ratchet gate.
+
+The graph is recorded automatically after Gate 2. It is a defense, not a
+benchmark claim: no campaign has yet measured whether `advisory` or
+`enforce` changes task pass rates. The verdict is always written to
+`evidence.json`, so a future campaign can compare the modes from recorded
+runs instead of asserting a result.
+
 ## What is not proven
 
 - **World-best.** No independent benchmark, external replication, or

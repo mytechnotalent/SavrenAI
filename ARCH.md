@@ -2,7 +2,9 @@
 
 How SavrenAI is put together, in diagrams. This page describes the code as
 it exists today, plus the two graph layers planned in
-[benchmark-roadmap.md](docs/benchmark-roadmap.md). Planned work is marked
+[benchmark-roadmap.md](docs/benchmark-roadmap.md). The official benchmark
+map and current standing are in
+[official-benchmarks.md](docs/official-benchmarks.md). Planned work is marked
 **planned** and is not implemented.
 
 - Answer mode: one user task through the agent and its review stack.
@@ -75,6 +77,7 @@ flowchart LR
 | `meta_harness/url_policy.py` | Web fetch and browser URL rules |
 | `meta_harness/session.py` | JSONL trajectory persistence |
 | `meta_harness/pipeline.py` | Adversarial search loop |
+| `meta_harness/evidence_graph.py` | Claim-to-artifact provenance check after gate 2 |
 | `meta_harness/docker_gate.py` | Container gate, fail-closed |
 | `meta_harness/evalbench/` | Baseline and harness runners, scorers, reports |
 | `meta_harness/deliverables.py` | Requested-file and test-claim checks |
@@ -200,7 +203,8 @@ flowchart TD
     PASS -- yes --> PARETO["Pareto survivors<br/>score and elapsed time"]
     PARETO --> ADJ["adjudicator<br/>select one"]
     ADJ --> G2["gate 2<br/>final manifest or final gate"]
-    G2 --> WIN{"better than incumbent?"}
+    G2 --> EG["evidence graph<br/>claim to artifact check"]
+    EG --> WIN{"better than incumbent?"}
     WIN -- yes --> RATCHET["new winner<br/>ratchet"]
     WIN -- no --> LOG
     LOG --> STOP{"stop rule hit?"}
@@ -219,6 +223,53 @@ Gate rules:
 | 2 | Final manifest or final gate command | Final score meets threshold, deterministic on rerun |
 
 Both gates fail closed. If no gate is configured, no candidate can win.
+
+### 6.1 Evidence graph
+
+Gate 2 answers "did it score higher". The evidence graph answers a different
+question: "does the recorded evidence actually support that claim". It runs
+after gate 2 and before the ratchet, so a candidate cannot displace the
+incumbent on evidence that does not exist.
+
+```mermaid
+flowchart LR
+    C["candidate<br/>proposal, score"]
+    R1["reviewer tests"]
+    G1["gate 1 record<br/>manifest hash, score, exit"]
+    G2["gate 2 record<br/>reruns, differential"]
+    A["candidate.json<br/>trajectory.jsonl"]
+    C -->|claim| CL["claim nodes<br/>metric and value"]
+    R1 -->|executes| CL
+    G1 -->|supports| CL
+    G2 -->|supports| CL
+    A -->|provenance| CL
+    CL --> RULES["deterministic rules<br/>no model call"]
+    RULES --> V{"verdict"}
+    V -->|verified| Y["eligible to ratchet"]
+    V -->|unverified| U["logged, cannot ratchet"]
+    V -->|contradicted| N["blocked"]
+```
+
+The node has no model call. Each rule is a deterministic comparison:
+
+| Rule | Fails when |
+| --- | --- |
+| Claim resolution | A stated metric has no matching value in the run artifacts |
+| Score provenance | The winning score has no gate record, or gate 2 reuses the gate 1 manifest or command |
+| Rerun agreement | Gate 2 reruns disagree, or the gates disagree on pass/fail |
+| Test activity | Reviewer tests fail, or only assert constants instead of the claimed behavior |
+| Artifact reuse | A "new" winner carries the same artifact as an earlier winner, or a proposal duplicates a prior one |
+
+Verdicts are three-state. `verified` may ratchet, `unverified` is recorded but
+cannot ratchet, and `contradicted` is blocked outright. The mode is set with
+`HARNESS_EVIDENCE_GRAPH=off|advisory|enforce`. `advisory` writes
+`evidence.json` and emits events without blocking; `enforce` applies the
+verdict to the ratchet.
+
+Detailed findings stay in `evidence.json` and `candidate.json`. The proposer
+receives only the verdict and a generic reason, because the check reads
+gate 2 and, after search, held-out numbers. That keeps held-out results out
+of search-time context.
 
 ## 7. Provider layer
 
@@ -285,7 +336,8 @@ flowchart TD
     R --> G1["gate 1<br/>fan out N"]
     G1 --> J["adjudicate<br/>join on Pareto"]
     J --> G2["gate 2"]
-    G2 --> REC["record"]
+    G2 --> EG["evidence graph"]
+    EG --> REC["record"]
     REC --> CP["checkpoint store<br/>content-addressed"]
     CP -.->|replay| P
     CP -.->|replay| G1
@@ -344,6 +396,7 @@ Each archive ships `.env.example` next to the executable. The app reads
 | Provider | `HARNESS_PROVIDER`, `*_API_KEY`, `*_MODEL`, `*_BASE_URL` |
 | Answer review | `HARNESS_ANSWER_REVIEW`, `HARNESS_REVIEW_TIMEOUT` |
 | Deterministic checks | `HARNESS_ANSWER_LEDGER`, `HARNESS_ANSWER_INVARIANTS`, `HARNESS_REQUIREMENT_CHECK` |
+| Search evidence | `HARNESS_EVIDENCE_GRAPH` |
 | Drafts | `HARNESS_ADVERSARIAL_DRAFTS` |
 | Repair and tests | `HARNESS_AUTO_VERIFY`, `HARNESS_ANSWER_TESTS`, `HARNESS_REPAIR_ATTEMPTS` |
 | Context | `HARNESS_CONTEXT_CHARS`, `HARNESS_CONTEXT_KEEP`, `HARNESS_TOOL_OUTPUT_LIMIT` |
@@ -356,6 +409,8 @@ Each archive ships `.env.example` next to the executable. The app reads
 1. `meta_harness/agent.py` - the answer path in section 3.
 2. `meta_harness/tools.py` - section 5.
 3. `meta_harness/pipeline.py` - section 6.
-4. `meta_harness/openrouter.py` - section 7.
-5. `meta_harness/evalbench/` - section 8.
-6. `docs/benchmark-roadmap.md` - sections 9 and 10.
+4. `meta_harness/evidence_graph.py` - section 6.1.
+5. `meta_harness/openrouter.py` - section 7.
+6. `meta_harness/evalbench/` - section 8.
+7. `docs/official-benchmarks.md` - the official benchmark map and standing.
+8. `docs/benchmark-roadmap.md` - sections 9 and 10.
