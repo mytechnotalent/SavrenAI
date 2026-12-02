@@ -89,6 +89,8 @@ independent reproduction.
 
 ### A. Evaluation spine
 
+- Coverage plan, selection rules, and adapter contract:
+  [benchmark-roadmap.md](benchmark-roadmap.md).
 - Independent corpus of 20-50 repository tasks, sourced from real issues and
   existing test suites where possible. Hidden tests are authored or reviewed
   by someone other than the proposer.

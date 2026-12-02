@@ -15,3 +15,6 @@ dist/
 
 # PyInstaller build artifacts
 *.spec
+
+# Release build outputs
+SavrenAI-*.zip

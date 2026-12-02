@@ -37,7 +37,9 @@ in each run's `config.json`.
 
 BFCL local scores are an approximation; the authoritative numbers below
 come from the official `bfcl-eval` checker run with
-`scripts/bfcl_official.py`.
+`scripts/bfcl_official.py`. Planned benchmark additions, the protocol they
+must follow, and their exit gates are in
+[benchmark-roadmap.md](benchmark-roadmap.md).
 
 ## 4. Methodology
 
