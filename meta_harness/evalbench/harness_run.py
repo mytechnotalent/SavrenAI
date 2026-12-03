@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import time
 from pathlib import Path
 from typing import Any
@@ -158,7 +159,7 @@ class HarnessRunner:
         options["web_enabled"] = self.web_enabled
         options["tools"] = registry
         options["system_prompt"] = _case_system(case)
-        options["validate_tools"] = _is_tool_case(case)
+        options["validate_tools"] = _tool_validation(case)
         return options
 
     def _record(
@@ -229,6 +230,27 @@ def _is_tool_case(case: Case | None) -> bool:
         ``True`` for tool-kind cases.
     """
     return case is not None and case.kind == "tool"
+
+
+def _tool_validation(case: Case | None) -> bool:
+    """Return whether tool-call validation is active for a case.
+
+    Parameters
+    ----------
+    case : Case or None
+        Benchmark case.
+
+    Returns
+    -------
+    bool
+        ``True`` when validation should run.
+    """
+    mode = os.getenv("HARNESS_TOOL_VALIDATE", "auto").strip().lower()
+    if mode in ("0", "false", "no", "off"):
+        return False
+    if mode in ("1", "true", "yes", "on"):
+        return True
+    return _is_tool_case(case)
 
 
 def _agent_calls(agent: Agent) -> list[dict[str, Any]]:

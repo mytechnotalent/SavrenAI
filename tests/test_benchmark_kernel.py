@@ -13,6 +13,7 @@ from meta_harness.evalbench.baseline import BaselineRunner
 from meta_harness.evalbench.cases import Case
 from meta_harness.evalbench.harness_run import HarnessRunner
 from meta_harness.evalbench.harness_run import _case_system
+from meta_harness.evalbench.harness_run import _tool_validation
 from meta_harness.evalbench.kernel import ARTIFACTS
 from meta_harness.evalbench.kernel import CITABLE_REPEATS
 from meta_harness.evalbench.kernel import CaseAdapter
@@ -860,6 +861,51 @@ class HarnessPromptTests(unittest.TestCase):
         runner = HarnessRunner(_Client(), root=Path("."))
         agent = runner._agent(Case("c1", "tool", "call it"))
         self.assertIn("function-calling", agent.messages[0]["content"])
+
+    def test_tool_validation_auto_for_tool_case(self) -> None:
+        """Auto mode validates tool-kind cases.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            Validation is enabled.
+        """
+        with patch.dict(os.environ, {"HARNESS_TOOL_VALIDATE": "auto"}):
+            self.assertTrue(_tool_validation(Case("c1", "tool", "x")))
+
+    def test_tool_validation_off_overrides_tool_case(self) -> None:
+        """An explicit off value disables validation.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            Validation is disabled.
+        """
+        with patch.dict(os.environ, {"HARNESS_TOOL_VALIDATE": "0"}):
+            self.assertFalse(_tool_validation(Case("c1", "tool", "x")))
+
+    def test_tool_validation_on_overrides_qa_case(self) -> None:
+        """An explicit on value validates every case.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            Validation is enabled for a non-tool case.
+        """
+        with patch.dict(os.environ, {"HARNESS_TOOL_VALIDATE": "1"}):
+            self.assertTrue(_tool_validation(Case("c1", "qa", "x")))
 
 
 class ResumeTests(unittest.TestCase):
