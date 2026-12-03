@@ -234,19 +234,20 @@ core 8/8 transfers to the harder tier.
 | `terminal-bench/db-wal-recovery` | pass | Repaired `main.db-wal` and `recovered.json` matched all recovered WAL rows. The input-artifact preservation rule fixed the earlier missing-WAL failure. |
 | `terminal-bench/raman-fitting` | pass | `results.json` matched the checker-owned fit parameters. The first attempt failed because the file was missing; destination-path deliverable parsing triggered the repair turn. |
 | `terminal-bench/extract-elf` | fail | Included addresses outside the checker-owned reference map, so the ELF extraction used the wrong address base or offset. |
-| `terminal-bench/schemelike-metacircular-eval` | fail | The evaluator runs, but its symbol quoting differs from the reference `interp.py`, so the advanced-feature output is not exact. |
+| `terminal-bench/schemelike-metacircular-eval` | pass | All 63 Scheme programs matched via `eval.scm`. The first attempt failed on quote style; the reference-comparison rule fixed it by running the provided `interp.py` against the evaluator. |
 | `terminal-bench/feal-differential-cryptanalysis` | pass | The chosen-plaintext attack recovered `key[5]` on all 5 checker trials. This is a research-style crypto task solved without a harness-specific repair. |
 
-The terminal sample is 3/7. Three passes: input-artifact preservation for
+The terminal sample is 4/7. Four passes: input-artifact preservation for
 `db-wal-recovery`, destination-path deliverable repair for `raman-fitting`,
-and the model's differential attack for `feal-differential-cryptanalysis`. The
-four failures are reasoning or normalization: an off-by-one count, a wrong
-decoded text, wrong ELF addresses, and a quote-style mismatch against a
-reference implementation. None of the runs timed out or hit an infrastructure
+the model's differential attack for `feal-differential-cryptanalysis`, and
+reference comparison for `schemelike-metacircular-eval`. The three failures
+are reasoning or normalization: an off-by-one count, a wrong decoded text,
+and wrong ELF addresses. None of the runs timed out or hit an infrastructure
 or rate-limit failure. The core tier's 8/8 does not transfer to these harder
-tasks, but the terminal tier is partially solvable with deliverable and
-side-effect discipline. `cancel-async-tasks` was dropped by OpenBench's
-admission gate for a load-sensitive checker and was not scheduled.
+tasks, but the terminal tier is substantially solvable with deliverable,
+side-effect, and reference-comparison discipline. `cancel-async-tasks` was
+dropped by OpenBench's admission gate for a load-sensitive checker and was
+not scheduled.
 
 ## What is not proven
 
