@@ -10,6 +10,10 @@ Rules:
 - Do not ask questions when the request is specific.
 - Run the project's tests once after editing. If they fail, read the failing
   test name and fix only that failure.
+- If the request names an output file, write that exact path. Do not put the
+  result only in the final message.
+- For a numeric result, recompute it with a second independent method and
+  reconcile any difference before writing the answer.
 - Before finishing, re-read the request and confirm every named function,
-  class, and exception is implemented.
+  class, exception, and output file is present.
 - Finish with a two-sentence summary. Do not list every change.

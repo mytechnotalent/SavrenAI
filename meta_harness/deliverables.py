@@ -115,6 +115,22 @@ def _requested_paths(text: str) -> list[str]:
     return list(dict.fromkeys(paths))
 
 
+def requested_paths(text: str) -> list[str]:
+    """Return file paths the request asks to create.
+
+    Parameters
+    ----------
+    text : str
+        Prompt text.
+
+    Returns
+    -------
+    list of str
+        Requested paths in first-seen order.
+    """
+    return _requested_paths(text)
+
+
 def _claimed_paths(text: str) -> list[str]:
     """Return file paths named in completed-action phrases.
 

@@ -15,6 +15,7 @@ from typing import Any
 
 from ._json_util import json_value
 from .deliverables import deliverable_issues
+from .deliverables import requested_paths
 from .invariants import relevant_invariants
 from .ledger import ledger_issues
 from .ledger import limit_issues
@@ -351,7 +352,32 @@ class Agent:
         answer = self._loop()
         answer = self._auto_verify(prompt, answer)
         answer = self._verified_answer(prompt, answer)
-        return self._review_final(prompt, answer)
+        answer = self._review_final(prompt, answer)
+        return self._repair_deliverables(prompt, answer)
+
+    def _repair_deliverables(self, prompt: str, answer: str) -> str:
+        """Run one bounded turn when named output files are missing.
+
+        Parameters
+        ----------
+        prompt : str
+            User task.
+        answer : str
+            Reviewed answer.
+
+        Returns
+        -------
+        str
+            Original answer, or the repaired final answer.
+        """
+        if not _deliverable_repair_enabled():
+            return answer
+        missing = _missing_requested(prompt, self.tools.root)
+        if not missing:
+            return answer
+        message = _deliverable_repair_message(missing)
+        self._append({"role": "user", "content": message})
+        return self._loop()
 
     def _auto_verify(self, prompt: str, answer: str) -> str:
         """Run project tests and repair bounded failures.
@@ -2576,6 +2602,64 @@ def _drop_tool_calls(message: dict[str, Any], identifiers: set[str]) -> None:
     message["tool_calls"] = [
         call for call in calls if call.get("id") not in identifiers
     ]
+
+
+def _deliverable_repair_enabled() -> bool:
+    """Return whether missing named files trigger a repair turn.
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    -------
+    bool
+        ``True`` unless the feature is explicitly disabled.
+    """
+    mode = os.getenv("HARNESS_DELIVERABLE_REPAIR", "auto").strip().lower()
+    return mode not in ("0", "false", "no", "off")
+
+
+def _missing_requested(prompt: str, root: Path | str) -> list[str]:
+    """Return requested files that do not exist in the workspace.
+
+    Parameters
+    ----------
+    prompt : str
+        User task.
+    root : pathlib.Path or str
+        Workspace root.
+
+    Returns
+    -------
+    list of str
+        Missing requested paths.
+    """
+    base = Path(root)
+    return [
+        path for path in requested_paths(prompt) if not (base / path).exists()
+    ]
+
+
+def _deliverable_repair_message(missing: list[str]) -> str:
+    """Build the repair instruction for missing files.
+
+    Parameters
+    ----------
+    missing : list of str
+        Missing paths.
+
+    Returns
+    -------
+    str
+        Repair instruction.
+    """
+    names = ", ".join(missing)
+    return (
+        f"The request requires these files but they are missing: {names}. "
+        "Create them now with the available tools, then finish with a short "
+        "confirmation."
+    )
 
 
 def _invalid_tool_message(issues: list[str]) -> str:

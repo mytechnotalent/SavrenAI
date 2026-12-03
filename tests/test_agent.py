@@ -1993,6 +1993,175 @@ class ProjectFolderGuardTests(unittest.TestCase):
         self.assertEqual(result["path"], "index.html")
 
 
+class RepairClient:
+    """Return prose, then write a named file, then confirm."""
+
+    def __init__(self) -> None:
+        """Initialize the call counter.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            The client is ready.
+        """
+        self.calls = 0
+
+    def chat(self, messages: list[dict], tools: list[dict]) -> dict:
+        """Return a deterministic repair sequence.
+
+        Parameters
+        ----------
+        messages : list[dict]
+            Conversation messages.
+        tools : list[dict]
+            Advertised tool schemas.
+
+        Returns
+        -------
+        dict
+            OpenAI-compatible response body.
+        """
+        self.calls += 1
+        if self.calls == 1:
+            return _text_response("I will write the file.")
+        if self.calls == 2:
+            return {"choices": [{"message": self._write_message()}]}
+        return _text_response("Created out.txt.")
+
+    def complete(
+        self, system: str, user: str, temperature: float = 0.2
+    ) -> str:
+        """Return an empty completion.
+
+        Parameters
+        ----------
+        system : str
+            System prompt.
+        user : str
+            User payload.
+        temperature : float
+            Sampling temperature.
+
+        Returns
+        -------
+        str
+            Empty text.
+        """
+        return ""
+
+    def _write_message(self) -> dict:
+        """Build the write tool-call message.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        dict
+            Assistant message with one write call.
+        """
+        arguments = '{"path": "out.txt", "content": "ok"}'
+        call = {
+            "id": "call-1",
+            "function": {"name": "write", "arguments": arguments},
+        }
+        return {"role": "assistant", "content": None, "tool_calls": [call]}
+
+
+def _text_response(text: str) -> dict:
+    """Build a plain assistant response.
+
+    Parameters
+    ----------
+    text : str
+        Answer text.
+
+    Returns
+    -------
+    dict
+        Chat response body.
+    """
+    message = {"role": "assistant", "content": text}
+    return {"choices": [{"message": message}]}
+
+
+class DeliverableRepairTests(unittest.TestCase):
+    """Verify named output files are created before finishing."""
+
+    def test_missing_file_triggers_repair(self) -> None:
+        """A prose answer without the named file gets one repair turn.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            The file exists and the final answer is the repair result.
+        """
+        client = RepairClient()
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.dict(os.environ, _REPAIR_ENV):
+                answer = Agent(directory, client=client).run("Create out.txt")
+            content = Path(directory, "out.txt").read_text()
+        self.assertEqual(
+            (content, answer, client.calls), ("ok", "Created out.txt.", 3)
+        )
+
+    def test_disabled_repair_leaves_file_missing(self) -> None:
+        """The off switch preserves the old behavior.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            No repair turn is made and the file stays absent.
+        """
+        answer, calls, exists = _disabled_probe()
+        self.assertEqual(
+            (answer, calls, exists),
+            ("I will write the file.", 1, False),
+        )
+
+
+def _disabled_probe() -> tuple:
+    """Run one task with deliverable repair disabled.
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    -------
+    tuple
+        Answer, client call count, and file existence.
+    """
+    client = RepairClient()
+    env = dict(_REPAIR_ENV, HARNESS_DELIVERABLE_REPAIR="0")
+    with tempfile.TemporaryDirectory() as directory:
+        with patch.dict(os.environ, env):
+            answer = Agent(directory, client=client).run("Create out.txt")
+        exists = Path(directory, "out.txt").exists()
+    return answer, client.calls, exists
+
+
+_REPAIR_ENV = {
+    "HARNESS_ANSWER_REVIEW": "0",
+    "HARNESS_ANSWER_TESTS": "0",
+    "HARNESS_AUTO_VERIFY": "0",
+    "HARNESS_DELIVERABLE_REPAIR": "auto",
+}
+
+
 class ToolCallClient:
     """Return one write call followed by final text."""
 
