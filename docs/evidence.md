@@ -127,6 +127,29 @@ but `irrelevance_1` regressed from 0.8 to 0.0 because the lean prompt
 encouraged a `math.sum` call for a quadratic. The next prompt revision adds
 a direct-tool-only rule, and the atomic-batch campaign measures it.
 
+### 5.2 Direct-tool rule and atomic batches
+
+The third campaign used the same 20 tasks, model, and 5 repeats at commit
+`6204cef`, with the direct-tool-only prompt rule and atomic batch
+validation.
+
+| Config | Harness mean | Paired delta | Harness prompt tokens | Tokens per pass | Harness elapsed | Seconds per pass |
+| --- | --- | --- | --- | --- | --- | --- |
+| Before, `9c05664` | 0.750 | +0.070 | 906,941 | 12,092 | 2,398.8s | 32.0 |
+| Lean prompt, `3123b24` | 0.790 | +0.070 | 347,793 | 4,402 | 1,214.7s | 15.4 |
+| Direct rule and atomic batches, `6204cef` | 0.900 | +0.180 | 334,571 | 3,718 | 1,260.9s | 14.0 |
+
+The paired delta moved from +0.070 to +0.180 (8 wins, 1 loss, 11 ties).
+`irrelevance_1` recovered from 0.0 to 1.0. `multiple_2` moved from 0.0 to
+0.8, `multiple_3` from 0.2 to 0.6, and `multiple_4` from 0.6 to 1.0.
+`parallel_3` moved from 0.4 to 0.0 and remains the noisiest task. Prompt
+tokens stayed below the previous run, so the direct rule and atomic batches
+improved accuracy without increasing cost. `scripts/replay_campaign.py`
+replayed the summary exactly.
+
+The sample is still 20 tasks. The next campaign doubles it to 40 tasks at
+the same settings before the result is treated as stable.
+
 ## What is not proven
 
 - **World-best.** No independent benchmark, external replication, or

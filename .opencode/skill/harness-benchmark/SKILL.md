@@ -139,10 +139,9 @@ suite that cannot run in this checkout.
 
 ## Current gaps to attack, in order
 
-1. **Cost per pass.** The lean prompt cut BFCL harness prompt tokens 61.7%
-   and raised the sample pass rate from 0.750 to 0.790. The direct-tool-only
-   rule now targets the `irrelevance` regression; measure it before claiming
-   the cost problem is solved.
+1. **Cost per pass.** The 20-task BFCL sample moved from 0.750 to 0.900
+   harness accuracy at 3,718 prompt tokens per pass, down from 12,092 in the
+   first run. Scale the sample before treating the delta as stable.
 2. **Recovery.** Incremental journals and resume are implemented. The next
    step is per-node checkpoints for the workflow graph.
 3. **Parallel tool execution.** Independent reads, greps, and parallel

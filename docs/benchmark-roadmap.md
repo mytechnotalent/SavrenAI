@@ -302,7 +302,8 @@ the repo corpus resolve rate does not regress.
 Phase 0 is complete as infrastructure, not as a result. Phase 1 is in
 progress: the BFCL single-turn adapter and official per-task checker are
 implemented, and a 20-task, 5-repeat Ladder A sample is recorded in
-`evidence.md`. The full 2,501-task single-turn split has not been run yet.
+`evidence.md`. The sample is being doubled to 40 tasks; the full 2,501-task
+single-turn split has not been run yet.
 
 ## 8. Out of scope
 
