@@ -256,11 +256,31 @@ def data_root(explicit: Path | str | None = None) -> Path:
     """
     if explicit:
         return Path(explicit)
+    ensure_checker()
+    return Path(importlib.import_module("bfcl_eval").__file__).parent / "data"
+
+
+def ensure_checker() -> None:
+    """Raise when the official BFCL checker is unavailable.
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    -------
+    None
+        The checker package is importable.
+
+    Raises
+    ------
+    RuntimeError
+        When the optional checker dependency is missing.
+    """
     try:
-        import bfcl_eval
+        importlib.import_module("bfcl_eval")
     except ImportError as exc:
         raise RuntimeError("pip install 'savrenai[bfcl]'") from exc
-    return Path(bfcl_eval.__file__).parent / "data"
 
 
 def load_split(
@@ -649,28 +669,89 @@ def _java_value(value: Any, schema: Any) -> str:
         return _java_map(value)
     if isinstance(value, (list, tuple)):
         return _java_list(value, schema)
-    return _java_scalar(value)
+    return _java_scalar(value, schema)
 
 
-def _java_scalar(value: Any) -> str:
+def _java_scalar(value: Any, schema: Any) -> str:
     """Render a Java scalar literal.
 
     Parameters
     ----------
     value : Any
         Scalar argument value.
+    schema : Any
+        Declared parameter schema, when known.
 
     Returns
     -------
     str
         Java source literal.
     """
-    if isinstance(value, bool):
-        return "true" if value else "false"
+    declared = (schema or {}).get("type")
+    if isinstance(value, bool) or value is None:
+        return _java_keyword(value)
+    if isinstance(value, str):
+        return _java_string(value, declared)
+    return _java_number(value, declared)
+
+
+def _java_keyword(value: Any) -> str:
+    """Render a Java boolean or null literal.
+
+    Parameters
+    ----------
+    value : Any
+        Boolean or ``None``.
+
+    Returns
+    -------
+    str
+        Java keyword.
+    """
     if value is None:
         return "null"
-    if isinstance(value, str):
-        return json.dumps(value)
+    return "true" if value else "false"
+
+
+def _java_string(value: str, declared: Any) -> str:
+    """Render a Java string or character literal.
+
+    Parameters
+    ----------
+    value : str
+        String value.
+    declared : Any
+        Declared parameter type.
+
+    Returns
+    -------
+    str
+        Java source literal.
+    """
+    if declared == "char" and len(value) == 1:
+        return "'" + value + "'"
+    return json.dumps(value)
+
+
+def _java_number(value: Any, declared: Any) -> str:
+    """Render a Java numeric literal with its required suffix.
+
+    Parameters
+    ----------
+    value : Any
+        Numeric value.
+    declared : Any
+        Declared parameter type.
+
+    Returns
+    -------
+    str
+        Java source literal.
+    """
+    if declared == "long" and isinstance(value, int):
+        return f"{value}L"
+    if declared == "float":
+        return f"{value}f"
     return repr(value)
 
 

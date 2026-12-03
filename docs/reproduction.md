@@ -17,7 +17,7 @@ This requires the official evaluator in a separate virtual environment:
 
 ```bash
 python3.12 -m venv .bfcl-venv
-.bfcl-venv/bin/pip install bfcl-eval
+.bfcl-venv/bin/pip install "bfcl-eval==2026.3.23"
 .bfcl-venv/bin/python scripts/bfcl_official.py \
     --run-dir runs/eval/bfcl20-deepseek-fixed --out runs/bfcl-official
 ```
@@ -26,6 +26,19 @@ The script converts recorded tool calls into the official checker's Python
 call format and runs the official `bfcl-eval` scorer over the simple-python
 category. Expected output for the deepseek run: `{"baseline": 0.9,
 "harness": 0.9}`.
+
+The single-turn campaign runner scores each task with the same official
+checker and writes the six protocol artifacts:
+
+```bash
+python -m scripts.bfcl_campaign --categories simple_python --limit 20 \
+    --repeats 5 --grade official --hypothesis "<registered claim>"
+```
+
+Install the checker extra in the project environment with
+`pip install -e ".[bfcl]"`. Use `--grade local` only when the official
+dependency cannot be installed; the local scorer is a conservative proxy,
+not the source of record.
 
 Local (approximate) scores can be recomputed the same way with the run's
 recorded data and `meta_harness.evalbench.cases.score_case`.

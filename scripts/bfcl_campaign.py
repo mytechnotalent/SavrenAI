@@ -62,6 +62,9 @@ def parse_args(argv):
     return parser.parse_args(argv)
 
 
+_GRADES = ("official", "local")
+
+
 def _add_split(parser: argparse.ArgumentParser) -> None:
     """Register split and checker options.
 
@@ -75,14 +78,44 @@ def _add_split(parser: argparse.ArgumentParser) -> None:
     None
         Options are registered.
     """
+    _add_categories(parser)
+    _add_grade(parser)
+
+
+def _add_categories(parser: argparse.ArgumentParser) -> None:
+    """Register split, limit, and data-root options.
+
+    Parameters
+    ----------
+    parser : argparse.ArgumentParser
+        Parser being configured.
+
+    Returns
+    -------
+    None
+        Options are registered.
+    """
     parser.add_argument(
-        "--categories", default="single_turn", help="collection or list"
+        "--categories", default="single_turn", help="split set"
     )
     parser.add_argument("--limit", type=int, default=0, help="per category")
-    parser.add_argument("--data-root", default="", help="BFCL data directory")
-    parser.add_argument(
-        "--grade", choices=("official", "local"), default="official"
-    )
+    parser.add_argument("--data-root", default="", help="data dir")
+
+
+def _add_grade(parser: argparse.ArgumentParser) -> None:
+    """Register the grading-backend option.
+
+    Parameters
+    ----------
+    parser : argparse.ArgumentParser
+        Parser being configured.
+
+    Returns
+    -------
+    None
+        The option is registered.
+    """
+    parser.add_argument("--grade", choices=_GRADES, default=_GRADES[0])
 
 
 def _add_run(parser: argparse.ArgumentParser) -> None:
@@ -211,6 +244,7 @@ def _checker(mode: str):
     """
     if mode == "local":
         return bfcl.local_grade
+    bfcl.ensure_checker()
     return bfcl.official_grade
 
 

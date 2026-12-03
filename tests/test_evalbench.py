@@ -72,6 +72,24 @@ _TYPED_PARAMS = {
 }
 
 
+def _scalar_entry() -> dict:
+    """Return a BFCL entry with a boolean parameter.
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    -------
+    dict
+        BFCL entry with one boolean parameter.
+    """
+    params = {"properties": {"b": {"type": "boolean"}}}
+    function = {"name": "f", "parameters": params}
+    question = [[{"role": "user", "content": "Use the tool"}]]
+    return {"id": "s", "question": question, "function": [function]}
+
+
 def _typed_entry() -> dict:
     """Return a BFCL entry with Java and JavaScript type names.
 
@@ -682,6 +700,23 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(schema["type"], "function")
         self.assertEqual(schema["function"]["name"], "get_weather")
         self.assertEqual(schema["function"]["parameters"]["type"], "object")
+
+    def test_bfcl_expected_picks_typed_value(self) -> None:
+        """Accepted values skip an empty placeholder for typed parameters.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            Boolean and long placeholders are replaced by real values.
+        """
+        entry = _scalar_entry()
+        answer = {"id": "s", "ground_truth": [{"f": {"b": ["", True]}}]}
+        case = bfcl_cases([entry], [answer])[0]
+        self.assertIs(case.expected[0]["arguments"]["b"], True)
 
     def test_bfcl_schema_maps_language_types(self) -> None:
         """Java and JavaScript type names convert to JSON Schema.

@@ -8,11 +8,13 @@ import socket
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from meta_harness.evalbench import bfcl
 from meta_harness.evalbench.kernel import ARTIFACTS
 from meta_harness.evalbench.kernel import GradeResult
 from meta_harness.evalbench.kernel import TaskOutcome
+from scripts.bfcl_campaign import _checker
 from scripts.bfcl_campaign import main as campaign_main
 
 HAS_BFCL = importlib.util.find_spec("bfcl_eval") is not None
@@ -339,6 +341,22 @@ class LoadTests(unittest.TestCase):
             root = Path(directory)
             self.assertEqual(bfcl.data_root(root), root)
 
+    @unittest.skipIf(HAS_BFCL, "bfcl-eval is installed")
+    def test_missing_checker_reports_install_hint(self) -> None:
+        """A missing official checker raises an actionable error.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            The optional extra is named in the error.
+        """
+        with self.assertRaisesRegex(RuntimeError, "savrenai\\[bfcl\\]"):
+            bfcl.ensure_checker()
+
 
 class SerializeTests(unittest.TestCase):
     """Verify call serialization for the official decoder."""
@@ -436,6 +454,40 @@ class SerializeTests(unittest.TestCase):
         text = bfcl.serialize_calls(calls, "java", functions)
         self.assertEqual(text, "f(a=new int[]{1, 2})")
 
+    def test_java_long_and_float_suffixes(self) -> None:
+        """Java numeric literals carry the suffix the checker requires.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            Long and float parameters are suffixed.
+        """
+        functions = _numeric_functions()
+        calls = [{"name": "f", "arguments": {"a": 5, "b": 1.5}}]
+        text = bfcl.serialize_calls(calls, "java", functions)
+        self.assertEqual(text, "f(a=5L, b=1.5f)")
+
+    def test_java_char_literal(self) -> None:
+        """A Java char parameter renders a character literal.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            The single character is single quoted.
+        """
+        functions = _char_functions()
+        calls = [{"name": "f", "arguments": {"a": "x"}}]
+        text = bfcl.serialize_calls(calls, "java", functions)
+        self.assertEqual(text, "f(a='x')")
+
 
 def _array_functions() -> list[dict]:
     """Return one Java function with an integer array parameter.
@@ -451,6 +503,38 @@ def _array_functions() -> list[dict]:
     """
     schema = {"type": "Array", "items": {"type": "integer"}}
     params = {"properties": {"a": schema}}
+    return [{"name": "f", "parameters": params}]
+
+
+def _numeric_functions() -> list[dict]:
+    """Return one Java function with long and float parameters.
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    -------
+    list[dict]
+        BFCL function definition.
+    """
+    params = {"properties": {"a": {"type": "long"}, "b": {"type": "float"}}}
+    return [{"name": "f", "parameters": params}]
+
+
+def _char_functions() -> list[dict]:
+    """Return one Java function with a char parameter.
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    -------
+    list[dict]
+        BFCL function definition.
+    """
+    params = {"properties": {"a": {"type": "char"}}}
     return [{"name": "f", "parameters": params}]
 
 
@@ -590,6 +674,24 @@ class CliTests(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertEqual(names, set(ARTIFACTS))
         self.assertTrue(summary["citable"])
+
+    def test_official_mode_preflights_checker(self) -> None:
+        """Official grading fails before a campaign when the checker is gone.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            The dependency error is raised by checker selection.
+        """
+        with patch.object(
+            bfcl, "ensure_checker", side_effect=RuntimeError("missing")
+        ):
+            with self.assertRaises(RuntimeError):
+                _checker("official")
 
 
 def _task_view(task):

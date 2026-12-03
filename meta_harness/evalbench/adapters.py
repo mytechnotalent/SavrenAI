@@ -95,7 +95,7 @@ def _bfcl_fields(
     """
     payload = {"id": str(item.get("id", "")), "kind": "tool"}
     payload["prompt"] = _bfcl_prompt(question)
-    payload["expected"] = _bfcl_expected(ground_truth)
+    payload["expected"] = _bfcl_expected(ground_truth, functions)
     payload["scorer"] = "tool_call"
     payload["tools"] = [str(func.get("name", "")) for func in functions]
     payload["schemas"] = _bfcl_schemas(functions)
@@ -123,32 +123,59 @@ def _bfcl_prompt(question: list) -> str:
     return "\n".join(part for part in parts if part)
 
 
-def _bfcl_expected(ground_truth: Any) -> list[dict[str, Any]]:
+def _bfcl_expected(ground_truth: Any, functions: list) -> list[dict[str, Any]]:
     """Normalize a BFCL ground truth into expected call records.
 
     Parameters
     ----------
     ground_truth : Any
         BFCL ground truth value.
+    functions : list
+        BFCL function definitions used to choose typed values.
 
     Returns
     -------
     list[dict[str, Any]]
         Expected call records.
     """
+    schemas = _function_schemas(functions)
     calls = []
     for item in ground_truth or []:
-        calls.extend(_ground_call(item))
+        calls.extend(_ground_call(item, schemas))
     return calls
 
 
-def _ground_call(item: Any) -> list[dict[str, Any]]:
+def _function_schemas(functions: list) -> dict[str, dict[str, Any]]:
+    """Index parameter schemas by function name.
+
+    Parameters
+    ----------
+    functions : list
+        BFCL function definitions.
+
+    Returns
+    -------
+    dict[str, dict[str, Any]]
+        Function name to parameter schema mapping.
+    """
+    schemas = {}
+    for function in functions or []:
+        params = (function.get("parameters") or {}).get("properties") or {}
+        schemas[str(function.get("name", ""))] = params
+    return schemas
+
+
+def _ground_call(
+    item: Any, schemas: dict[str, dict[str, Any]]
+) -> list[dict[str, Any]]:
     """Convert one ground-truth call to name and argument subset.
 
     Parameters
     ----------
     item : Any
         One ground-truth call mapping.
+    schemas : dict[str, dict[str, Any]]
+        Function name to parameter schema mapping.
 
     Returns
     -------
@@ -157,19 +184,43 @@ def _ground_call(item: Any) -> list[dict[str, Any]]:
     """
     calls = []
     for name, arguments in (item or {}).items():
-        calls.append(
-            {"name": str(name), "arguments": _first_values(arguments)}
-        )
+        props = schemas.get(str(name), {})
+        calls.append(_ground_entry(name, arguments, props))
     return calls
 
 
-def _first_values(arguments: Any) -> dict[str, Any]:
-    """Select one accepted value per ground-truth parameter.
+def _ground_entry(
+    name: Any, arguments: Any, props: dict[str, Any]
+) -> dict[str, Any]:
+    """Build one expected call record.
+
+    Parameters
+    ----------
+    name : Any
+        Function name.
+    arguments : Any
+        Parameter to accepted-values mapping.
+    props : dict[str, Any]
+        Parameter schemas for the function.
+
+    Returns
+    -------
+    dict[str, Any]
+        Expected call record.
+    """
+    values = _first_values(arguments, props)
+    return {"name": str(name), "arguments": values}
+
+
+def _first_values(arguments: Any, props: dict[str, Any]) -> dict[str, Any]:
+    """Select one type-correct accepted value per parameter.
 
     Parameters
     ----------
     arguments : Any
         Parameter to accepted-values mapping.
+    props : dict[str, Any]
+        Parameter schemas for the function.
 
     Returns
     -------
@@ -178,9 +229,116 @@ def _first_values(arguments: Any) -> dict[str, Any]:
     """
     values = {}
     for key, accepted in (arguments or {}).items():
-        if isinstance(accepted, list) and accepted:
-            values[key] = accepted[0]
+        schema = props.get(key) or {}
+        values[key] = _accepted_value(accepted, schema)
     return values
+
+
+def _accepted_value(accepted: Any, schema: dict[str, Any]) -> Any:
+    """Pick the first accepted value that fits the declared type.
+
+    Parameters
+    ----------
+    accepted : Any
+        One value or a list of accepted values.
+    schema : dict[str, Any]
+        Declared parameter schema.
+
+    Returns
+    -------
+    Any
+        Chosen value.
+    """
+    options = accepted if isinstance(accepted, list) else [accepted]
+    if not options:
+        return accepted
+    for value in options:
+        if _value_fits(value, schema.get("type")):
+            return value
+    return options[0]
+
+
+def _value_fits(value: Any, declared: Any) -> bool:
+    """Report whether a value fits a declared BFCL type.
+
+    Parameters
+    ----------
+    value : Any
+        Candidate value.
+    declared : Any
+        Declared BFCL type.
+
+    Returns
+    -------
+    bool
+        Whether the value is a representative of that type.
+    """
+    if declared in _DICT_TYPES:
+        return isinstance(value, dict)
+    if declared in _LIST_TYPES:
+        return isinstance(value, list)
+    if declared in _TEXT_TYPES:
+        return isinstance(value, str) and value != ""
+    return _scalar_fits(value, declared)
+
+
+def _scalar_fits(value: Any, declared: Any) -> bool:
+    """Report whether a scalar fits a declared BFCL type.
+
+    Parameters
+    ----------
+    value : Any
+        Candidate value.
+    declared : Any
+        Declared BFCL type.
+
+    Returns
+    -------
+    bool
+        Whether the scalar is representative of that type.
+    """
+    if declared == "boolean":
+        return isinstance(value, bool)
+    if declared in _NUMBER_TYPES:
+        return _number_fits(value, declared)
+    return value != ""
+
+
+def _number_fits(value: Any, declared: Any) -> bool:
+    """Report whether a value fits a declared numeric type.
+
+    Parameters
+    ----------
+    value : Any
+        Candidate value.
+    declared : Any
+        Declared BFCL type.
+
+    Returns
+    -------
+    bool
+        Whether the value is a number of the declared kind.
+    """
+    if isinstance(value, bool):
+        return False
+    if declared in _FLOAT_TYPES:
+        return isinstance(value, (int, float))
+    return isinstance(value, int)
+
+
+_DICT_TYPES = {"HashMap", "Hashtable", "dict", "object"}
+_LIST_TYPES = {
+    "Array",
+    "ArrayList",
+    "Queue",
+    "Stack",
+    "array",
+    "list",
+    "tuple",
+}
+_TEXT_TYPES = {"String", "char", "str", "string"}
+_NUMBER_TYPES = {"integer", "long", "short", "byte", "float", "double"}
+_FLOAT_TYPES = {"float", "double"}
 
 
 def _bfcl_schemas(functions: list) -> list[dict[str, Any]]:

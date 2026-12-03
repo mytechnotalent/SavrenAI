@@ -221,14 +221,15 @@ single-turn categories are `simple_python`, `simple_java`,
 Tool calls are rendered back into the call syntax the official decoder
 expects: Python literals for Python splits, lowercase booleans and object
 literals for JavaScript, and lowercase booleans, arrays, and maps for Java.
-`scr-*.jsonl` is not used; the run records the split, checker, model, seed,
-timeout, and commit in `config.json`.
+The run records the split, checker, model, seed, timeout, and commit in
+`config.json`.
 
 One known upstream limitation is recorded rather than hidden: the pinned
-`bfcl-eval` Java parser drops HashMap initializer bodies, so Java tasks whose
-only acceptable argument is a HashMap cannot pass even with a correct call.
-Those tasks stay in the run and are scored as failures by the official
-checker. Multi-turn and agentic BFCL categories are not wired.
+`bfcl-eval` Java parser drops HashMap initializer bodies and leaves quotes on
+string-array elements, so Java tasks whose arguments use those forms cannot
+pass even with a correct call. Those tasks stay in the run and are scored as
+failures by the official checker. Multi-turn and agentic BFCL categories are
+not wired.
 
 ## 6. Graph engineering
 
