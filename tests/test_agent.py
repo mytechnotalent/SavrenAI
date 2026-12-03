@@ -2536,3 +2536,105 @@ class RepairBudgetTests(unittest.TestCase):
             self.assertEqual(_repair_attempts(), 1)
         with patch.dict(os.environ, {"HARNESS_REPAIR_ATTEMPTS": "bad"}):
             self.assertEqual(_repair_attempts(), 2)
+
+
+class ToolValidationTests(unittest.TestCase):
+    """Verify schema-validated tool calls in the agent loop."""
+
+    def test_invalid_arguments_are_rejected(self) -> None:
+        """A wrong argument type is blocked before execution.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            The status is an error naming the expected type.
+        """
+        agent = _validating_agent()
+        result = agent._run_tool(_call({"a": "x"}))
+        self.assertEqual(result[2], "error")
+        self.assertIn("expected integer", result[1])
+
+    def test_valid_arguments_reach_execution(self) -> None:
+        """A valid argument payload still executes.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            The stub tool returns a success status.
+        """
+        agent = _validating_agent()
+        result = agent._run_tool(_call({"a": 1}))
+        self.assertEqual(result[2], "ok")
+
+    def test_validation_is_off_by_default(self) -> None:
+        """The default agent path does not validate arguments.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            The invalid call reaches the stub tool.
+        """
+        agent = _validating_agent(False)
+        result = agent._run_tool(_call({"a": "x"}))
+        self.assertEqual(result[2], "ok")
+
+
+_INT_PARAMETERS = {
+    "type": "object",
+    "properties": {"a": {"type": "integer"}},
+    "required": ["a"],
+}
+_INT_SCHEMA = [
+    {
+        "type": "function",
+        "function": {"name": "f", "parameters": _INT_PARAMETERS},
+    }
+]
+
+
+def _validating_agent(validate: bool = True):
+    """Build an agent with one integer tool schema.
+
+    Parameters
+    ----------
+    validate : bool
+        Whether argument validation is enabled.
+
+    Returns
+    -------
+    Agent
+        Agent with a stub tool schema.
+    """
+    registry = ToolRegistry(
+        ".", allowed_tools=["f"], extra_schemas=_INT_SCHEMA
+    )
+    client = RecordingClient()
+    return Agent(".", client=client, tools=registry, validate_tools=validate)
+
+
+def _call(arguments: dict) -> dict:
+    """Build one function payload.
+
+    Parameters
+    ----------
+    arguments : dict
+        Tool arguments.
+
+    Returns
+    -------
+    dict
+        Function payload with encoded arguments.
+    """
+    return {"name": "f", "arguments": json.dumps(arguments)}

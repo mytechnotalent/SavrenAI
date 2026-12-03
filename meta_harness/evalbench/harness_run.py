@@ -134,14 +134,32 @@ class HarnessRunner:
         Agent
             Agent using the registry.
         """
-        return Agent(
-            root=self.root,
-            client=self.client,
-            max_turns=self.max_turns,
-            web_enabled=self.web_enabled,
-            tools=registry,
-            system_prompt=_case_system(case),
-        )
+        return Agent(**self._agent_options(registry, case))
+
+    def _agent_options(
+        self, registry: ToolRegistry, case: Case | None
+    ) -> dict[str, Any]:
+        """Build the keyword options for one agent.
+
+        Parameters
+        ----------
+        registry : ToolRegistry
+            Tool registry for the case.
+        case : Case or None
+            Benchmark case that selects prompts and validation.
+
+        Returns
+        -------
+        dict[str, Any]
+            Agent constructor options.
+        """
+        options = {"root": self.root, "client": self.client}
+        options["max_turns"] = self.max_turns
+        options["web_enabled"] = self.web_enabled
+        options["tools"] = registry
+        options["system_prompt"] = _case_system(case)
+        options["validate_tools"] = _is_tool_case(case)
+        return options
 
     def _record(
         self,
@@ -195,6 +213,22 @@ def _case_system(case: Case | None) -> str | None:
     if case is not None and case.kind == "tool":
         return load("tool_agent")
     return None
+
+
+def _is_tool_case(case: Case | None) -> bool:
+    """Report whether a case exercises function calling.
+
+    Parameters
+    ----------
+    case : Case or None
+        Benchmark case.
+
+    Returns
+    -------
+    bool
+        ``True`` for tool-kind cases.
+    """
+    return case is not None and case.kind == "tool"
 
 
 def _agent_calls(agent: Agent) -> list[dict[str, Any]]:

@@ -27,6 +27,7 @@ from .requirements import requirement_issues
 from .session import Session
 from .sandbox import TestSandbox
 from .task_evaluator import run_workspace_tests
+from .tool_schema import validate_arguments
 from .tools import ToolError
 from .tools import ToolRegistry
 from .tools import _compact_test_output
@@ -184,6 +185,7 @@ class Agent:
         repo: bool = False,
         system_prompt: str | None = None,
         tools: ToolRegistry | None = None,
+        validate_tools: bool = False,
     ) -> None:
         """Initialize an agent session.
 
@@ -212,6 +214,8 @@ class Agent:
             Optional full system prompt override.
         tools : ToolRegistry or None
             Optional preconfigured tool registry.
+        validate_tools : bool
+            Validate tool-call arguments against advertised schemas.
 
         Returns
         -------
@@ -223,8 +227,8 @@ class Agent:
         self.repo = repo or _repo_env()
         self.client = client or OpenRouterClient()
         self.tools = tools or ToolRegistry(root, web_enabled=web_enabled)
-        self.max_turns = max_turns
-        self.session = session
+        self.max_turns, self.session = max_turns, session
+        self.validate_tools = validate_tools
         self._init_state(session)
 
     def _init_state(self, session: Session | None) -> None:
@@ -2084,13 +2088,74 @@ class Agent:
         tuple
             Parsed arguments, output string, and status label.
         """
-        arguments: dict[str, Any] = {}
+        arguments, error = _parse_arguments(function)
+        if error:
+            return arguments, json.dumps({"error": error}), "error"
+        issues = self._argument_issues(function["name"], arguments)
+        if issues:
+            return arguments, _invalid_tool_message(issues), "error"
+        return self._call_tool(function, arguments)
+
+    def _argument_issues(self, name: str, arguments: Any) -> list[str]:
+        """Return schema issues for one tool call.
+
+        Parameters
+        ----------
+        name : str
+            Tool name.
+        arguments : Any
+            Parsed arguments.
+
+        Returns
+        -------
+        list[str]
+            Schema issues, empty when validation is off or passes.
+        """
+        if not self.validate_tools:
+            return []
+        return validate_arguments(self._tool_schema(name), arguments)
+
+    def _tool_schema(self, name: str) -> dict[str, Any]:
+        """Return the advertised parameter schema for one tool.
+
+        Parameters
+        ----------
+        name : str
+            Tool name.
+
+        Returns
+        -------
+        dict[str, Any]
+            Parameter schema, or an empty mapping.
+        """
+        for item in self.tools.schema():
+            function = item.get("function") or {}
+            if function.get("name") == name:
+                return function.get("parameters") or {}
+        return {}
+
+    def _call_tool(
+        self, function: dict[str, Any], arguments: dict[str, Any]
+    ) -> tuple:
+        """Execute one validated tool call.
+
+        Parameters
+        ----------
+        function : dict[str, Any]
+            Tool-call function payload.
+        arguments : dict[str, Any]
+            Parsed arguments.
+
+        Returns
+        -------
+        tuple
+            Parsed arguments, output string, and status label.
+        """
         try:
-            arguments = json.loads(function.get("arguments", "{}"))
             content = self.tools.execute(function["name"], arguments)
-            return arguments, content, "ok"
-        except (ToolError, json.JSONDecodeError, KeyError) as exc:
+        except (ToolError, KeyError) as exc:
             return arguments, json.dumps({"error": str(exc)}), "error"
+        return arguments, content, "ok"
 
     def _record_trace(
         self,
@@ -2274,6 +2339,41 @@ def _edit_nudge_message() -> dict[str, str]:
         "the request, then run one test."
     )
     return {"role": "user", "content": content}
+
+
+def _parse_arguments(function: dict[str, Any]) -> tuple:
+    """Parse one tool-call argument payload.
+
+    Parameters
+    ----------
+    function : dict[str, Any]
+        Tool-call function payload.
+
+    Returns
+    -------
+    tuple
+        Parsed arguments and an error string, empty on success.
+    """
+    try:
+        return json.loads(function.get("arguments", "{}")), ""
+    except (json.JSONDecodeError, TypeError) as exc:
+        return {}, str(exc)
+
+
+def _invalid_tool_message(issues: list[str]) -> str:
+    """Build a tool-result payload for invalid arguments.
+
+    Parameters
+    ----------
+    issues : list[str]
+        Schema issues.
+
+    Returns
+    -------
+    str
+        JSON error payload.
+    """
+    return json.dumps({"error": "invalid tool arguments", "issues": issues})
 
 
 def _repair_tool_calls(message: dict[str, Any]) -> None:
