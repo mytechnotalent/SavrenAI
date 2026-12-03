@@ -160,6 +160,7 @@ class HarnessRunner:
         options["tools"] = registry
         options["system_prompt"] = _case_system(case)
         options["validate_tools"] = _tool_validation(case)
+        options["dedupe_tools"] = _tool_dedupe(case)
         return options
 
     def _record(
@@ -250,6 +251,27 @@ def _tool_validation(case: Case | None) -> bool:
         return False
     if mode in ("1", "true", "yes", "on"):
         return True
+    return _is_tool_case(case)
+
+
+def _tool_dedupe(case: Case | None) -> bool:
+    """Return whether duplicate tool calls should be dropped.
+
+    Parameters
+    ----------
+    case : Case or None
+        Benchmark case.
+
+    Returns
+    -------
+    bool
+        ``True`` when duplicate pruning should run.
+    """
+    mode = os.getenv("HARNESS_TOOL_DEDUPE", "off").strip().lower()
+    if mode in ("1", "true", "yes", "on"):
+        return True
+    if mode in ("0", "false", "no", "off"):
+        return False
     return _is_tool_case(case)
 
 

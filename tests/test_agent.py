@@ -12,6 +12,7 @@ from unittest.mock import patch
 from meta_harness.agent import Agent
 from meta_harness.agent import _repair_attempts
 from meta_harness.agent import _profile_context_chars
+from meta_harness.agent import _split_duplicates
 from meta_harness.agent import _test_command
 from meta_harness.session import Session
 from meta_harness.tools import ToolError
@@ -2656,6 +2657,119 @@ def _validating_agent(validate: bool = True):
     )
     client = RecordingClient()
     return Agent(".", client=client, tools=registry, validate_tools=validate)
+
+
+class DedupeTests(unittest.TestCase):
+    """Verify duplicate tool-call pruning."""
+
+    def test_exact_duplicates_are_dropped(self) -> None:
+        """Two identical calls collapse to one.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            One call is kept and one is dropped.
+        """
+        calls = [_batch_call("a", {"a": 1}), _batch_call("b", {"a": 1})]
+        kept, dropped = _split_duplicates(calls)
+        self.assertEqual((len(kept), len(dropped)), (1, 1))
+
+    def test_subset_duplicates_are_dropped(self) -> None:
+        """A call with extra optional arguments is a duplicate.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            The superset is dropped.
+        """
+        calls = [
+            _batch_call("a", {"a": 1}),
+            _batch_call("b", {"a": 1, "b": 2}),
+        ]
+        kept, dropped = _split_duplicates(calls)
+        self.assertEqual((len(kept), len(dropped)), (1, 1))
+
+    def test_distinct_parallel_calls_survive(self) -> None:
+        """Same-name calls with different arguments both survive.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            No call is dropped.
+        """
+        calls = [_batch_call("a", {"a": 1}), _batch_call("b", {"a": 2})]
+        kept, dropped = _split_duplicates(calls)
+        self.assertEqual((len(kept), len(dropped)), (2, 0))
+
+    def test_agent_removes_duplicate_from_message(self) -> None:
+        """The stored assistant message loses the duplicate call.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            Only the kept call remains.
+        """
+        agent = _validating_agent()
+        agent.dedupe_tools = True
+        calls = [_batch_call("a", {"a": 1}), _batch_call("b", {"a": 1})]
+        _append_assistant(agent, calls)
+        agent._execute_calls(calls)
+        assistant = _last_assistant(agent)
+        self.assertEqual(len(assistant["tool_calls"]), 1)
+
+
+def _append_assistant(agent, calls: list[dict]) -> None:
+    """Append an assistant message carrying tool calls.
+
+    Parameters
+    ----------
+    agent : Agent
+        Agent whose message list is updated.
+    calls : list[dict]
+        Tool calls.
+
+    Returns
+    -------
+    None
+        The message is appended.
+    """
+    message = {"role": "assistant", "content": "", "tool_calls": calls}
+    agent._append(message)
+
+
+def _last_assistant(agent) -> dict:
+    """Return the last assistant message.
+
+    Parameters
+    ----------
+    agent : Agent
+        Agent whose messages are inspected.
+
+    Returns
+    -------
+    dict
+        Last assistant message.
+    """
+    messages = [
+        item for item in agent.messages if item.get("role") == "assistant"
+    ]
+    return messages[-1]
 
 
 def _call(arguments: dict) -> dict:

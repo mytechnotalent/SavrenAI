@@ -186,6 +186,7 @@ class Agent:
         system_prompt: str | None = None,
         tools: ToolRegistry | None = None,
         validate_tools: bool = False,
+        dedupe_tools: bool = False,
     ) -> None:
         """Initialize an agent session.
 
@@ -216,6 +217,8 @@ class Agent:
             Optional preconfigured tool registry.
         validate_tools : bool
             Validate tool-call arguments against advertised schemas.
+        dedupe_tools : bool
+            Drop duplicate tool calls with compatible arguments.
 
         Returns
         -------
@@ -228,7 +231,7 @@ class Agent:
         self.client = client or OpenRouterClient()
         self.tools = tools or ToolRegistry(root, web_enabled=web_enabled)
         self.max_turns, self.session = max_turns, session
-        self.validate_tools = validate_tools
+        self.validate_tools, self.dedupe_tools = validate_tools, dedupe_tools
         self._init_state(session)
 
     def _init_state(self, session: Session | None) -> None:
@@ -1976,8 +1979,33 @@ class Agent:
         if issues:
             self._append_batch_error(calls, issues)
             return
+        calls = self._deduped_calls(calls)
         for call in calls:
             self._append(self._tool_result(call))
+
+    def _deduped_calls(
+        self, calls: list[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
+        """Drop compatible duplicate calls from a batch.
+
+        Parameters
+        ----------
+        calls : list[dict[str, Any]]
+            Model tool calls.
+
+        Returns
+        -------
+        list[dict[str, Any]]
+            Calls to execute.
+        """
+        if not self.dedupe_tools:
+            return calls
+        kept, dropped = _split_duplicates(calls)
+        if dropped:
+            _drop_tool_calls(
+                self.messages[-1], {call["id"] for call in dropped}
+            )
+        return kept
 
     def _batch_issues(self, calls: list[dict[str, Any]]) -> list[str]:
         """Return schema issues for a whole tool-call batch.
@@ -2441,6 +2469,113 @@ def _parse_arguments(function: dict[str, Any]) -> tuple:
         return json.loads(function.get("arguments", "{}")), ""
     except (json.JSONDecodeError, TypeError) as exc:
         return {}, str(exc)
+
+
+def _split_duplicates(
+    calls: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Split compatible duplicate calls from unique calls.
+
+    Parameters
+    ----------
+    calls : list[dict[str, Any]]
+        Model tool calls.
+
+    Returns
+    -------
+    tuple[list, list]
+        Calls to keep and calls to drop.
+    """
+    kept: list[dict[str, Any]] = []
+    dropped: list[dict[str, Any]] = []
+    for call in calls:
+        if any(_redundant(call, prior) for prior in kept):
+            dropped.append(call)
+        else:
+            kept.append(call)
+    return kept, dropped
+
+
+def _redundant(call: dict[str, Any], prior: dict[str, Any]) -> bool:
+    """Report whether a call duplicates an earlier call.
+
+    Parameters
+    ----------
+    call : dict[str, Any]
+        Candidate call.
+    prior : dict[str, Any]
+        Earlier call.
+
+    Returns
+    -------
+    bool
+        Whether the calls share a name and compatible arguments.
+    """
+    left = _call_signature(call)
+    right = _call_signature(prior)
+    if left is None or right is None or left[0] != right[0]:
+        return False
+    same = left[1] == right[1]
+    return same or _subset(left[1], right[1]) or _subset(right[1], left[1])
+
+
+def _call_signature(call: dict[str, Any]):
+    """Return one call's name and parsed arguments.
+
+    Parameters
+    ----------
+    call : dict[str, Any]
+        Model tool call.
+
+    Returns
+    -------
+    tuple or None
+        Name and arguments, or None when the payload is invalid.
+    """
+    function = call.get("function") or {}
+    arguments, error = _parse_arguments(function)
+    if error or not isinstance(arguments, dict):
+        return None
+    return function.get("name", ""), arguments
+
+
+def _subset(small: dict[str, Any], big: dict[str, Any]) -> bool:
+    """Report whether one argument mapping contains another.
+
+    Parameters
+    ----------
+    small : dict[str, Any]
+        Candidate subset.
+    big : dict[str, Any]
+        Candidate superset.
+
+    Returns
+    -------
+    bool
+        Whether every small entry appears in big.
+    """
+    return all(big.get(key) == value for key, value in small.items())
+
+
+def _drop_tool_calls(message: dict[str, Any], identifiers: set[str]) -> None:
+    """Remove dropped calls from the stored assistant message.
+
+    Parameters
+    ----------
+    message : dict[str, Any]
+        Assistant message.
+    identifiers : set[str]
+        Tool-call ids to remove.
+
+    Returns
+    -------
+    None
+        The message is mutated in place.
+    """
+    calls = message.get("tool_calls") or []
+    message["tool_calls"] = [
+        call for call in calls if call.get("id") not in identifiers
+    ]
 
 
 def _invalid_tool_message(issues: list[str]) -> str:
