@@ -95,8 +95,7 @@ Pinned commit `9c05664`, model `deepseek-v4.1-flash`, official
 | Baseline | 0.680 | [0.4615, 0.8405] | 104,583 | 42,306 | 496.4s |
 | Harness | 0.750 | [0.5313, 0.8881] | 906,941 | 297,922 | 2,398.8s |
 
-Paired delta: +0.070 (7 wins, 2 losses, 11 ties). Cost was $0 on the free
-provider.
+Paired delta: +0.070 (7 wins, 2 losses, 11 ties). Recorded API cost was $0.
 
 This satisfies the protocol's citation floor and the pre-registered
 hypothesis. It does not establish a full-suite or leaderboard position. The
@@ -150,6 +149,30 @@ replayed the summary exactly.
 The sample is still 20 tasks. The next campaign doubles it to 40 tasks at
 the same settings before the result is treated as stable.
 
+### 5.3 Forty-task replication
+
+The 40-task campaign used 10 tasks from each of `simple_python`, `multiple`,
+`parallel`, and `irrelevance`, the same model and 5 repeats, at commit
+`f796d92`.
+
+| Config | Mean | Wilson 95% | Passed | Prompt tokens | Completion tokens | Elapsed | Tokens per pass | Seconds per pass |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline | 0.690 | [0.5354, 0.8113] | 138 | 221,093 | 89,699 | 977.7s | 1,602 | 7.1 |
+| Harness | 0.890 | [0.7571, 0.9545] | 178 | 656,028 | 232,805 | 2,193.9s | 3,686 | 12.3 |
+
+Paired delta: +0.200 (16 wins, 0 losses, 24 ties). The registered
+hypothesis held: the paired delta is positive and harness prompt tokens per
+pass are below 4,500. `scripts/replay_campaign.py` replayed the summary
+exactly.
+
+The remaining harness failures are concentrated in `multiple` tasks with
+duplicate or over-produced call sets (`multiple_2`, `multiple_3`,
+`multiple_4`, `multiple_5`, `multiple_7`) and in two `parallel` tasks where
+the model combines what the checker expects as separate calls (`parallel_3`,
+`parallel_9`). The opt-in `HARNESS_TOOL_DEDUPE` path is ready for the
+duplicate cases but was not enabled in this run. The sample is 40 tasks, not
+the full 2,501-task split.
+
 ## What is not proven
 
 - **World-best.** No independent benchmark, external replication, or
@@ -157,7 +180,9 @@ the same settings before the result is treated as stable.
   Claude Code, Aider, OpenHands, or SWE-bench-style evaluation.
 - **Statistical significance.** The multi-file result above is one paired run
   per configuration (plus one focused repeat). Pi's failures were mostly
-  600-second timeouts, not wrong code.
+  600-second timeouts, not wrong code. The BFCL +0.180 delta is a 20-task
+  sample with overlapping Wilson intervals; the 40-task replication is in
+  progress.
 - **Corpus independence.** The hidden tests were written for this repository.
   They are held out from the agent but not from the authors.
 - **Search-time self-improvement at scale.** The offline loop's gain is proven
