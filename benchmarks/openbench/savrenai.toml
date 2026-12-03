@@ -1,0 +1,27 @@
+kind = "manifest"
+name = "savrenai"
+isolate_home = true
+policy_headless_args = ["--no-web"]
+command = [
+  "python", "-m", "meta_harness.cli",
+  "--no-web", "--lean",
+  "--model", "{model}",
+  "--workspace", "{workspace}",
+  "{prompt}",
+]
+version_command = [
+  "python", "-c",
+  "import meta_harness; print(getattr(meta_harness, '__version__', '0.1.0'))",
+]
+pass_env = [
+  "HARNESS_PROVIDER",
+  "OPENCODE_MODEL",
+  "OPENCODE_API_KEY",
+  "HARNESS_ANSWER_REVIEW",
+  "HARNESS_TOOL_VALIDATE",
+  "HARNESS_TOOL_DEDUPE",
+]
+unmetered = true
+
+[models]
+"deepseek-v4-flash" = "deepseek-v4.1-flash"

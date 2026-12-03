@@ -242,6 +242,29 @@ pass even with a correct call. Those tasks stay in the run and are scored as
 failures by the official checker. Multi-turn and agentic BFCL categories are
 not wired.
 
+### OpenBench candidate
+
+`benchmarks/openbench/savrenai.toml` is a declarative candidate for
+OpenBench, a coding-agent harness benchmark that holds the model and task
+fixed and lets only `checker.sh` decide success. Install `obench`, pass
+`--candidate benchmarks/openbench/savrenai.toml`, and use `--exec local`
+until the adapter passes a smoke cell.
+
+```bash
+pip install "git+https://github.com/minghinmatthewlam/openbench.git"
+obench doctor --candidate benchmarks/openbench/savrenai.toml \
+  --model deepseek-v4-flash
+obench legacy run --task make-it-run \
+  --candidate benchmarks/openbench/savrenai.toml \
+  --model deepseek-v4-flash --trials 1 --exec local
+```
+
+The OpenCode Go endpoint is not routed through OpenBench's counting proxy,
+so the manifest declares `unmetered = true`. Reports must label the token
+basis. The core tasks are small and may saturate; a perfect core score is a
+plumbing result, not a global rank. Terminal-Bench imports are the
+differentiating tier and need Docker.
+
 ## 6. Graph engineering
 
 "Graph engineering" covers two separate ideas here. Both must be measured

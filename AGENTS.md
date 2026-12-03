@@ -39,6 +39,7 @@ System diagrams live in [ARCH.md](ARCH.md); benchmark coverage is planned in
 - `benchmarks/repo/` - multi-file agentic corpus with hidden tests.
 - `benchmarks/independent/` - vendored real-project tasks with project tests
   (excluded from formatting and audit).
+- `benchmarks/openbench/` - declarative OpenBench candidate manifest.
 - `tests/` - offline unit tests.
 - `runs/` - per-run candidate artifacts (generated).
 
