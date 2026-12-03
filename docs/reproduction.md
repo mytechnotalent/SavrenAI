@@ -76,6 +76,7 @@ compare within-run pairs, never across hours.
 - [ ] `python -m unittest discover -s tests -v` passes.
 - [ ] The audit passes: `python .opencode/skill/python-standard/audit_python_standard.py`.
 - [ ] Offline re-scoring reproduces the recorded official BFCL numbers.
+- [ ] `python scripts/replay_campaign.py runs/<id>` prints `ok`.
 - [ ] A fresh live run writes `config.json` and matching report files.
 
 ## What is not included

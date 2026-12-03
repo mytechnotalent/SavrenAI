@@ -121,6 +121,7 @@ Use this loop for every improvement. One axis at a time.
 ```bash
 python scripts/harness_readiness.py
 python scripts/harness_readiness.py --json
+python scripts/replay_campaign.py runs/<id>
 python -m unittest discover -s tests -v
 python .opencode/skill/python-standard/audit_python_standard.py
 python -m scripts.bfcl_campaign --categories simple_python --limit 20 \
@@ -148,8 +149,9 @@ suite that cannot run in this checkout.
    function calls still run serially.
 4. **Code-bearing review.** Prose review is skipped on code. Add deterministic
    compile, test, lint, and diff checks instead.
-5. **Replay.** A recorded run should replay to the same score before any
-   topology change is believed.
+5. **Replay.** Recorded campaign summaries replay from their journals with
+   `scripts/replay_campaign.py`. The next step is per-node replay for the
+   workflow graph.
 6. **Workflow graph.** Fan-out and fan-in must earn their cost on a paired
    run, not by intuition.
 7. **Code graph.** Repo retrieval must improve recall at equal or lower token
