@@ -105,6 +105,28 @@ and 4.8x the baseline elapsed time, so cost per pass is the open problem.
 The lean tool prompt and schema validation campaigns test that problem on
 the same tasks.
 
+### 5.1 Lean tool prompt and schema validation
+
+The next campaign used the same 20 tasks, model, and 5 repeats at commit
+`3123b24`, with a compact function-calling prompt for tool-kind cases and
+JSON Schema validation of every call before execution.
+
+| Config | Harness mean | Harness prompt tokens | Tokens per pass | Harness elapsed | Seconds per pass |
+| --- | --- | --- | --- | --- | --- |
+| Before, commit `9c05664` | 0.750 | 906,941 | 12,092 | 2,398.8s | 32.0 |
+| After, commit `3123b24` | 0.790 | 347,793 | 4,402 | 1,214.7s | 15.4 |
+
+Prompt tokens fell 61.7% and elapsed time fell 49.4% while the harness pass
+rate rose from 0.750 to 0.790. The baseline moved from 0.680 to 0.720 over
+the same period, so the provider drifted upward; the paired delta stayed
++0.070 (6 wins, 3 losses, 11 ties) in both runs. The stable paired delta,
+not the absolute move, is the harness result.
+
+The `multiple` tasks improved (for example, `multiple_1` from 0.2 to 0.8),
+but `irrelevance_1` regressed from 0.8 to 0.0 because the lean prompt
+encouraged a `math.sum` call for a quadratic. The next prompt revision adds
+a direct-tool-only rule, and the atomic-batch campaign measures it.
+
 ## What is not proven
 
 - **World-best.** No independent benchmark, external replication, or

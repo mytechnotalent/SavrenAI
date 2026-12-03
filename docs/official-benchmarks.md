@@ -43,7 +43,7 @@ This is the honest scoreboard. It is not a leaderboard position.
 | Benchmark | What we ran | Result | Status |
 | --- | --- | --- | --- |
 | BFCL v4 single-python | 20-case subset, official `bfcl-eval` | 0.517 vs 0.567 baseline on hy4-flash-free, 3 repeats; 0.90 vs 0.90 on deepseek-v4.1-flash, 1 repeat | Parity on a small subset; not comparable to the full leaderboard |
-| BFCL v4 single-turn | 20-task sample (5 each from `simple_python`, `multiple`, `parallel`, `irrelevance`), official checker, 5 repeats, commit `9c05664` | Harness 0.750 vs baseline 0.680, paired delta +0.070 (7 wins, 2 losses, 11 ties); 8.7x prompt tokens and 4.8x elapsed | Citable Ladder A sample; not a full-suite score |
+| BFCL v4 single-turn | 20-task sample (5 each from `simple_python`, `multiple`, `parallel`, `irrelevance`), official checker, 5 repeats, commit `3123b24` | Harness 0.790 vs baseline 0.720, paired delta +0.070 (6 wins, 3 losses, 11 ties); harness prompt tokens 347,793, down 61.7% from the same sample's first run | Citable Ladder A sample; not a full-suite score |
 | BFCL v4 full single-turn | 2,501-task AST and relevance splits wired through `scripts/bfcl_campaign.py` | No full 5-repeat campaign recorded yet | Runner ready; no citable full-suite score |
 | Internal head-to-head | `benchmarks/headtohead/`, 7 tasks | Review off: +0.114 and +0.095 over Pi on two models; review on post-fix: +0.029 | Internal result, not an official benchmark |
 | Internal repo corpus | `benchmarks/repo/`, 4 tasks | 4/4 with reviewer tests on; 3/4 with them off | Internal result, not SWE-bench |
