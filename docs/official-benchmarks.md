@@ -46,7 +46,7 @@ This is the honest scoreboard. It is not a leaderboard position.
 | BFCL v4 single-python | 20-case subset, official `bfcl-eval` | 0.517 vs 0.567 baseline on hy4-flash-free, 3 repeats; 0.90 vs 0.90 on deepseek-v4.1-flash, 1 repeat | Parity on a small subset; not comparable to the full leaderboard |
 | BFCL v4 single-turn | 40-task sample (10 each from `simple_python`, `multiple`, `parallel`, `irrelevance`), official checker, 5 repeats, commit `f796d92` | Harness 0.890 vs baseline 0.690, paired delta +0.200 (16 wins, 0 losses, 24 ties); 3,686 harness prompt tokens per pass | Citable Ladder A sample; not a full-suite score |
 | OpenBench core | 8 tasks, 1 trial, local, commit `dfb359d`, model `deepseek-v4.1-flash` | 8/8 (100%), Wilson [0.676, 1.000], mean wall 63.6s | Plumbing evidence; unmetered; core tier may saturate; not a global rank |
-| OpenBench Terminal-Bench sample | `count-call-stack`, `gcode-to-text`, `db-wal-recovery`, `raman-fitting`, `extract-elf`, 1 trial each, local | 2/5; `db-wal-recovery` and `raman-fitting` passed after harness deliverable and preservation fixes | Harder tier is partially solvable and not saturated; not a rank |
+| OpenBench Terminal-Bench sample | `count-call-stack`, `gcode-to-text`, `db-wal-recovery`, `raman-fitting`, `extract-elf`, `schemelike-metacircular-eval`, `feal-differential-cryptanalysis`, 1 trial each, local | 3/7; `db-wal-recovery`, `raman-fitting`, and `feal-differential-cryptanalysis` passed | Harder tier is partially solvable and not saturated; not a rank |
 | BFCL v4 full single-turn | 2,501-task AST and relevance splits wired through `scripts/bfcl_campaign.py` | No full 5-repeat campaign recorded yet | Runner ready; no citable full-suite score |
 | Internal head-to-head | `benchmarks/headtohead/`, 7 tasks | Review off: +0.114 and +0.095 over Pi on two models; review on post-fix: +0.029 | Internal result, not an official benchmark |
 | Internal repo corpus | `benchmarks/repo/`, 4 tasks | 4/4 with reviewer tests on; 3/4 with them off | Internal result, not SWE-bench |
@@ -55,7 +55,7 @@ This is the honest scoreboard. It is not a leaderboard position.
 | tau2-bench | None | None | Not run |
 | AgentDojo | None | None | Not run |
 | EvalPlus | None | None | Not run |
-| Terminal-Bench | None | None | Not run |
+| Terminal-Bench | 5 imported tasks through OpenBench, 1 trial each | 2/5 | Subset through OpenBench; not a full Terminal-Bench run |
 | Aider Polyglot | None | None | Not run |
 | MCP-Universe | None | None | Not run |
 | RepoQA, LongBench v2, RULER, CRUXEval | None | None | Not run |

@@ -16,6 +16,8 @@ Rules:
   checkpoint it unless the request explicitly asks.
 - For a numeric result, recompute it with a second independent method and
   reconcile any difference before writing the answer.
+- When the task provides a reference implementation, run both on a sample
+  input and compare the outputs before finishing.
 - Before finishing, re-read the request and confirm every named function,
   class, exception, and output file is present.
 - Finish with a two-sentence summary. Do not list every change.
