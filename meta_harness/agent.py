@@ -646,7 +646,7 @@ class Agent:
             The system message may be shortened in place.
         """
         mode = _standards_mode()
-        if mode == "keep":
+        if self.system_prompt is not None or mode == "keep":
             return
         if mode == "auto" and _coding_task(prompt):
             return

@@ -11,6 +11,8 @@ from unittest.mock import patch
 
 from meta_harness.evalbench.baseline import BaselineRunner
 from meta_harness.evalbench.cases import Case
+from meta_harness.evalbench.harness_run import HarnessRunner
+from meta_harness.evalbench.harness_run import _case_system
 from meta_harness.evalbench.kernel import ARTIFACTS
 from meta_harness.evalbench.kernel import CITABLE_REPEATS
 from meta_harness.evalbench.kernel import CaseAdapter
@@ -809,6 +811,55 @@ def _artifact_campaign(directory: str) -> tuple[dict, set, dict, str]:
     summary = _campaign_run(adapter, tasks, directory)
     names, config, checker = _artifact_state(directory)
     return summary, names, config, checker
+
+
+class HarnessPromptTests(unittest.TestCase):
+    """Verify task-kind system-prompt selection."""
+
+    def test_tool_case_uses_tool_prompt(self) -> None:
+        """A tool case selects the lean function-calling prompt.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            The prompt names function calling.
+        """
+        prompt = _case_system(Case("c1", "tool", "call it"))
+        self.assertIn("function-calling", prompt)
+
+    def test_qa_case_uses_default_prompt(self) -> None:
+        """A question-answering case keeps the product prompt.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            The override is absent.
+        """
+        self.assertIsNone(_case_system(Case("c1", "qa", "answer")))
+
+    def test_runner_wires_tool_prompt(self) -> None:
+        """The runner passes the tool prompt into the agent.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            The first message carries the tool prompt.
+        """
+        runner = HarnessRunner(_Client(), root=Path("."))
+        agent = runner._agent(Case("c1", "tool", "call it"))
+        self.assertIn("function-calling", agent.messages[0]["content"])
 
 
 class ManifestTests(unittest.TestCase):

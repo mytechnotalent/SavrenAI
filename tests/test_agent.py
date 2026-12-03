@@ -1576,6 +1576,22 @@ class CodingStandardsTests(unittest.TestCase):
         system = client.messages[0]["content"]
         self.assertIn("Mandatory coding standards", system)
 
+    def test_custom_system_prompt_survives_trim(self) -> None:
+        """A caller-supplied system prompt is never replaced.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+        """
+        client = RecordingClient()
+        agent = Agent(root=".", client=client, system_prompt="CUSTOM")
+        agent.run("What is the capital of France?")
+        self.assertEqual(client.messages[0]["content"], "CUSTOM")
+
     def test_repo_mode_uses_repo_prompt(self) -> None:
         """Repo mode uses repo prompt and suppresses coding standards.
 

@@ -12,6 +12,7 @@ from meta_harness.evalbench.common import core_record
 from meta_harness.evalbench.common import delta
 from meta_harness.evalbench.common import error_text
 from meta_harness.evalbench.common import snapshot
+from meta_harness.prompts import load
 from meta_harness.tools import ToolRegistry
 
 DEFAULT_TURNS = 12
@@ -114,15 +115,19 @@ class HarnessRunner:
             allowed_tools=case.tools,
             extra_schemas=case.schemas,
         )
-        return self._agent_with(registry)
+        return self._agent_with(registry, case)
 
-    def _agent_with(self, registry: ToolRegistry) -> Agent:
+    def _agent_with(
+        self, registry: ToolRegistry, case: Case | None = None
+    ) -> Agent:
         """Build an agent around one registry.
 
         Parameters
         ----------
         registry : ToolRegistry
             Tool registry for the case.
+        case : Case or None
+            Benchmark case that selects a task-specific prompt.
 
         Returns
         -------
@@ -135,6 +140,7 @@ class HarnessRunner:
             max_turns=self.max_turns,
             web_enabled=self.web_enabled,
             tools=registry,
+            system_prompt=_case_system(case),
         )
 
     def _record(
@@ -171,6 +177,24 @@ class HarnessRunner:
         record = core_record(case, answer, calls, error, started)
         record.update(usage)
         return record
+
+
+def _case_system(case: Case | None) -> str | None:
+    """Return a task-specific system prompt, or the default.
+
+    Parameters
+    ----------
+    case : Case or None
+        Benchmark case.
+
+    Returns
+    -------
+    str or None
+        Tool-agent prompt for tool cases, otherwise None.
+    """
+    if case is not None and case.kind == "tool":
+        return load("tool_agent")
+    return None
 
 
 def _agent_calls(agent: Agent) -> list[dict[str, Any]]:
