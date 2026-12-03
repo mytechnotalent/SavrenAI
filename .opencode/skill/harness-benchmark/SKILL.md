@@ -167,6 +167,9 @@ tasks may saturate. A core pass is plumbing evidence, not a global rank.
 8. **OpenBench differentiation.** The 8-task core tier is 8/8 and saturated.
    Run the Terminal-Bench imported tier with Docker and a paired harness arm
    before using OpenBench as a ranking.
+9. **Duplicate-call pruning.** Implemented and tested, but the controlled
+   `multiple` run gained one pass out of fifty with no clear token win. It
+   stays off by default until a larger paired run separates it from noise.
 
 ## Checklist
 

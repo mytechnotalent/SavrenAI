@@ -205,6 +205,23 @@ Go is not routed through OpenBench's counting proxy, and there is no paired
 harness arm with the same model. The Terminal-Bench imported tier is the
 differentiating tier and needs Docker.
 
+### 5.4 Duplicate pruning control (inconclusive)
+
+The duplicate-pruning flag was measured on the 10 `multiple` tasks with the
+same model, 5 repeats, and commit `4bb4c21`.
+
+| Dedupe | Harness mean | Passed | Tokens per pass | Paired delta |
+| --- | --- | --- | --- | --- |
+| Off | 0.80 | 40/50 | 5,620 | +0.72 |
+| On | 0.82 | 41/50 | 5,439 | +0.66 |
+
+The harness difference is one pass out of fifty. The baseline moved from 0.08
+to 0.16 between the two runs, so the paired deltas are not comparable across
+runs. The pre-registered cost bound of 4,000 tokens per pass failed in both
+arms; the `multiple` category is more expensive than the mixed sample. The
+gain is within noise, so `HARNESS_TOOL_DEDUPE` stays off by default. The
+implementation and tests remain available for a larger controlled run.
+
 ## What is not proven
 
 - **World-best.** No independent benchmark, external replication, or
