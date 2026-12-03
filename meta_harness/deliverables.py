@@ -37,7 +37,8 @@ _FILENAME = re.compile(
     re.I,
 )
 _OUTPUT = re.compile(
-    r"(?:\bto|\binto|\bas)\s+[`\"']?([A-Za-z0-9_./-]+\.[A-Za-z0-9]+)",
+    r"(?:write|save|output|store|put|export|dump|record)"
+    r"[^.\n]{0,80}?(?:\bto|\binto|\bin|\bas)\s+(?:a\s+file\s+)?" + _PATH,
     re.I,
 )
 _TEST_CLAIM = re.compile(

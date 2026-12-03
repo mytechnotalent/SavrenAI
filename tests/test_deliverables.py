@@ -47,6 +47,36 @@ class RequestedPathTests(unittest.TestCase):
         prompt = "Write the fitted peak parameters to `results.json`."
         self.assertEqual(requested_paths(prompt), ["results.json"])
 
+    def test_output_to_a_file_is_requested(self) -> None:
+        """A write-to-a-file destination is recognized.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            The destination path is returned.
+        """
+        prompt = "Write the stats to a file `output.txt` in the workspace."
+        self.assertEqual(requested_paths(prompt), ["output.txt"])
+
+    def test_unrelated_reference_is_ignored(self) -> None:
+        """A bare reference to a file does not create a deliverable.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            No path is returned.
+        """
+        prompt = "Refer to config.json for the existing values."
+        self.assertEqual(requested_paths(prompt), [])
+
 
 class MissingFileTests(unittest.TestCase):
     """Verify requested files are checked against changed files."""
