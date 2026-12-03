@@ -16,6 +16,8 @@ System diagrams live in [ARCH.md](ARCH.md); benchmark coverage is planned in
 
 - `meta_harness/pipeline.py` - the adversarial search loop.
 - `meta_harness/evidence_graph.py` - deterministic claim-to-artifact checks.
+- `meta_harness/evalbench/kernel.py` - benchmark adapter contract, paired
+  campaign runner, and citable artifact writer.
 - `meta_harness/prompts/` - stage prompts loaded at runtime.
 - `meta_harness/agent.py` - bounded tool loop for answer mode.
 - `meta_harness/tools.py` - read / write / edit / bash / web / browser tools.
@@ -25,6 +27,8 @@ System diagrams live in [ARCH.md](ARCH.md); benchmark coverage is planned in
 - `meta_harness/tui.py` - full-screen curses TUI.
 - `meta_harness/progress.py` - live `--optimize` progress dashboard.
 - `scripts/ab_pi.py` - headless A/B comparison against Pi.
+- `scripts/benchmark_campaign.py` - paired campaign CLI that writes the
+  six citable protocol artifacts and enforces the exit gate.
 - `scripts/prove_advantage.py` - deterministic gate-2 and reviewer proofs.
 - `scripts/search_harness.py` - harness configuration search and Pareto archive.
 - `scripts/regression.py` - run one permanent benchmark regression entry.

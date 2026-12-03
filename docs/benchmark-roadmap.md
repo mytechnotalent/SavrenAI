@@ -108,16 +108,17 @@ A benchmark result is citable only when all of the following hold.
 - **Pinned**: commit hash, model id, temperature, timeout, tool set, and
   prompt hash recorded in the run's `config.json`.
 - **Paired**: baseline and harness run the same tasks in isolated
-  workspaces. The baseline is `BaselineRunner`, the harness is
-  `HarnessRunner`, and Pi comparisons go through `scripts/ab_pi.py`.
+  workspaces through `meta_harness/evalbench/kernel.py`. Case suites use
+  `BaselineRunner` and `HarnessRunner`; workspace suites use the scoped
+  `WorkspaceRunner`; Pi comparisons go through `scripts/ab_pi.py`.
 - **Repeated**: at least 5 repeats per task for a new claim. The BFCL spread
   on hy4-flash-free was 0.45 to 0.60 across identical configs, so a single
   run is not evidence.
-- **Interval**: report mean, min, max, and a Wilson interval. Use
-  `report.repeat_stats`.
+- **Interval**: report mean, min, max, and a Wilson interval. The kernel
+  writes them from `rate_stats` and `wilson_interval`.
 - **Costed**: per-task elapsed seconds, prompt tokens, completion tokens.
-- **Pre-registered**: state the hypothesis before the run. Copy the template
-  below into `runs/<id>/hypothesis.md`.
+- **Pre-registered**: state the hypothesis before the run. The kernel writes
+  `hypothesis.md` from the registered `RunSpec`.
 - **Retractable**: a wrong result is retracted in `evidence.md` with the same
   visibility as the original claim.
 
@@ -132,7 +133,7 @@ Measured by: <deterministic oracle or official checker>
 Failure condition: <what would falsify the hypothesis>
 ```
 
-Run layout, matching current practice:
+Run layout, written by the kernel:
 
 ```text
 runs/<run-id>/
@@ -141,6 +142,7 @@ runs/<run-id>/
   baseline.jsonl
   harness.jsonl
   summary.json
+  checker-output.txt
 ```
 
 ## 5. Adapter interface
@@ -155,19 +157,39 @@ Three rules for adapters:
    sibling module. It takes upstream records and returns `Case` objects.
 2. Any new scorer is added to `_SCORERS` in `cases.py` only when it is
    deterministic, and it ships with one passing and one failing fixture.
-3. Workspace benchmarks add a small adapter with four methods, described
-   here as a contract and not yet implemented:
+3. Workspace benchmarks implement the adapter contract in
+   `meta_harness/evalbench/kernel.py`:
 
 ```text
-prepare(task) -> Path          isolated workspace for one run
-render_prompt(task) -> str     visible instructions only
-grade(workspace, task) -> bool deterministic oracle, no model calls
-cleanup(task) -> None          remove the workspace
+prepare(task, workspace) -> Path       isolated workspace for one run
+render_prompt(task) -> str             visible instructions only
+grade(workspace, task, outcome) -> GradeResult
+                                       deterministic oracle, no model calls
+cleanup(workspace) -> None             release the scratch workspace
 ```
+
+The kernel owns scratch directories, one per task run, and calls `cleanup`
+even when the runner raises. `CaseAdapter` bridges existing case files;
+`ManifestAdapter` bridges repo and independent manifests through
+`score_workspace`. The runner side is a separate protocol so the same
+adapter can be graded with a scripted runner in tests or a live model runner
+in a campaign.
 
 The adapter lives next to its suite under `benchmarks/<suite>/` and the
 shared implementation stays in `meta_harness/evalbench/`. A benchmark with
 no offline adapter test is not wired.
+
+Run a campaign with:
+
+```bash
+python scripts/benchmark_campaign.py --cases benchmarks/smoke/cases.jsonl \
+  --out runs/<id> --repeats 5 --hypothesis "<claim>" --axis "<axis>"
+python scripts/benchmark_campaign.py --manifest benchmarks/repo/manifest.json \
+  --out runs/<id> --repeats 5 --require-gate
+```
+
+`--require-gate` exits non-zero unless the run is citable, meets the
+registered `--min-delta`, and stays under `--max-cost`.
 
 ## 6. Graph engineering
 
@@ -219,15 +241,15 @@ the repo corpus resolve rate does not regress.
 
 | Phase | Work | Gate |
 | --- | --- | --- |
-| 0 | Protocol: repeats, intervals, cost, pinned artifacts | 5 repeats reproducible on the existing corpora |
+| 0 | Protocol kernel: repeats, intervals, cost, pinned artifacts, adapters | Implemented; 5-repeat paired campaigns now write the full layout |
 | 1 | BFCL full splits, AgentDojo, tau-bench, EvalPlus | three new axes measured, each with 5 repeats |
 | 2 | Workflow graph with replay and fan-out | bit-for-bit replay; one topology result |
 | 3 | Code graph against RepoQA and the repo corpus | recall up, resolve not down, tokens not up |
 | 4 | Docker tier: Terminal-Bench, Aider Polyglot, SWE-bench Lite subset | at least two suites at 5 repeats |
 | 5 | Red team, reliability, overhead, determinism | zero escapes; crash-free and overhead gates met |
 
-Phase 0 is a prerequisite. Adding benchmarks before the protocol only
-produces more numbers that cannot be defended.
+Phase 0 is complete as infrastructure, not as a result: no official suite
+has yet produced a citable campaign through it. Phase 1 is next.
 
 ## 8. Out of scope
 

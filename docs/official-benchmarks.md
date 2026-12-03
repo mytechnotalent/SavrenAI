@@ -93,33 +93,45 @@ text. Five layers, in dependency order.
 ### 4.1 Benchmark kernel
 
 One adapter contract for every official suite, and one runner that produces
-citable artifacts.
+citable artifacts. Implemented in `meta_harness/evalbench/kernel.py` with
+offline tests in `tests/test_benchmark_kernel.py`.
 
 ```text
 BenchmarkAdapter
-  prepare(task) -> Path
+  prepare(task, workspace) -> Path
   render_prompt(task) -> str
-  grade(workspace, task) -> bool
-  cleanup(task) -> None
+  grade(workspace, task, outcome) -> GradeResult
+  cleanup(workspace) -> None
 
-BenchmarkRunner
+CampaignRunner
+  run(task, workspace, prompt) -> TaskOutcome
+
+run_campaign(adapter, tasks, baseline, harness, spec, out)
   paired baseline and harness runs
   N repeats, fixed seed, fixed timeout
-  official checker invocation
-  mean, min, max, Wilson interval, cost
+  deterministic oracle, or an official checker via the adapter
+  mean, min, max, Wilson interval, cost, paired wins/losses/ties
   runs/<id>/hypothesis.md, config.json, baseline.jsonl,
   harness.jsonl, summary.json, checker-output.txt
 ```
 
+`CaseAdapter` wraps existing case files; `ManifestAdapter` wraps repo and
+independent manifests through `score_workspace`; `CaseRunner` and
+`WorkspaceRunner` adapt the two runner families. The CLI is
+`scripts/benchmark_campaign.py --cases ...` or `--manifest ...` with
+`--require-gate`.
+
 The kernel must be able to run a suite without the search pipeline, because a
 benchmark result is a property of the answer path. It also must be able to
-call the official checker rather than a local approximation.
+call the official checker rather than a local approximation. The kernel is
+infrastructure: no official suite has yet produced a citable campaign
+through it.
 
 ### 4.2 Workflow graph
 
-The search pipeline becomes a typed graph with fan-out and fan-in. This is
-where test-time compute is spent and where a topology can beat a fixed
-sequence.
+Still planned, not implemented. The search pipeline will become a typed graph
+with fan-out and fan-in. This is where test-time compute is spent and where a
+topology can beat a fixed sequence.
 
 ```mermaid
 flowchart LR
@@ -201,7 +213,7 @@ defended.
 
 | Phase | Work | Exit gate |
 | --- | --- | --- |
-| 0 | Freeze the protocol: repeats, intervals, cost, pinned artifacts | 5 repeats on the existing corpora with intervals |
+| 0 | Freeze the protocol: repeats, intervals, cost, pinned artifacts | Implemented in the kernel; 5-repeat paired campaigns with intervals |
 | 1 | Official BFCL full splits, AgentDojo, EvalPlus, tau2 with a scripted user | Three new axes measured at 5 repeats |
 | 2 | Workflow graph with fan-out, fan-in, checkpoint, and replay | Bit-for-bit replay and one topology win |
 | 3 | Code graph against RepoQA and the repo corpus | Recall up, resolve not down, tokens not up |

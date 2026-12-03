@@ -78,6 +78,7 @@ flowchart LR
 | `meta_harness/session.py` | JSONL trajectory persistence |
 | `meta_harness/pipeline.py` | Adversarial search loop |
 | `meta_harness/evidence_graph.py` | Claim-to-artifact provenance check after gate 2 |
+| `meta_harness/evalbench/kernel.py` | Adapter contract, paired campaign runner, citable artifacts |
 | `meta_harness/docker_gate.py` | Container gate, fail-closed |
 | `meta_harness/evalbench/` | Baseline and harness runners, scorers, reports |
 | `meta_harness/deliverables.py` | Requested-file and test-claim checks |
