@@ -288,10 +288,10 @@ the repo corpus resolve rate does not regress.
 | 4 | Docker tier: Terminal-Bench, Aider Polyglot, SWE-bench Lite subset | at least two suites at 5 repeats |
 | 5 | Red team, reliability, overhead, determinism | zero escapes; crash-free and overhead gates met |
 
-Phase 0 is complete as infrastructure, not as a result: no official suite
-has yet produced a citable campaign through it. Phase 1 is in progress: the
-BFCL single-turn adapter and official per-task checker are implemented and
-tested offline, but no full-split, 5-repeat campaign has been recorded yet.
+Phase 0 is complete as infrastructure, not as a result. Phase 1 is in
+progress: the BFCL single-turn adapter and official per-task checker are
+implemented, and a 20-task, 5-repeat Ladder A sample is recorded in
+`evidence.md`. The full 2,501-task single-turn split has not been run yet.
 
 ## 8. Out of scope
 

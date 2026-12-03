@@ -138,18 +138,20 @@ suite that cannot run in this checkout.
 
 ## Current gaps to attack, in order
 
-1. **Tool-task overhead.** The harness system prompt and validation stack are
-   sized for prose answers. Tool-call suites do not need the full review
-   stack. Measure tokens per pass before and after a lean tool path.
-2. **Recovery.** A failed turn or rate limit should resume from a checkpoint
-   instead of restarting the task.
-3. **Cost per pass.** Compare prompt tokens and elapsed time against the
-   baseline on the same tasks. Optimize the ratio, not just accuracy.
-4. **Replay.** A recorded run should replay to the same score before any
+1. **Cost per pass.** The 20-task BFCL sample gained 7 points but spent 8.7x
+   the baseline prompt tokens. The lean tool prompt and schema validation are
+   the first two fixes; measure them on the same tasks before claiming a win.
+2. **Recovery.** Incremental journals and resume are implemented. The next
+   step is per-node checkpoints for the workflow graph.
+3. **Parallel tool execution.** Independent reads, greps, and parallel
+   function calls still run serially.
+4. **Code-bearing review.** Prose review is skipped on code. Add deterministic
+   compile, test, lint, and diff checks instead.
+5. **Replay.** A recorded run should replay to the same score before any
    topology change is believed.
-5. **Workflow graph.** Fan-out and fan-in must earn their cost on a paired
+6. **Workflow graph.** Fan-out and fan-in must earn their cost on a paired
    run, not by intuition.
-6. **Code graph.** Repo retrieval must improve recall at equal or lower token
+7. **Code graph.** Repo retrieval must improve recall at equal or lower token
    cost.
 
 ## Checklist

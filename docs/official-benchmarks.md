@@ -43,7 +43,8 @@ This is the honest scoreboard. It is not a leaderboard position.
 | Benchmark | What we ran | Result | Status |
 | --- | --- | --- | --- |
 | BFCL v4 single-python | 20-case subset, official `bfcl-eval` | 0.517 vs 0.567 baseline on hy4-flash-free, 3 repeats; 0.90 vs 0.90 on deepseek-v4.1-flash, 1 repeat | Parity on a small subset; not comparable to the full leaderboard |
-| BFCL v4 single-turn | Full 2,501-task AST and relevance splits; adapter, language serialization, and official per-task checker implemented; offline tests pass | No 5-repeat campaign recorded yet | Runner ready; no citable score |
+| BFCL v4 single-turn | 20-task sample (5 each from `simple_python`, `multiple`, `parallel`, `irrelevance`), official checker, 5 repeats, commit `9c05664` | Harness 0.750 vs baseline 0.680, paired delta +0.070 (7 wins, 2 losses, 11 ties); 8.7x prompt tokens and 4.8x elapsed | Citable Ladder A sample; not a full-suite score |
+| BFCL v4 full single-turn | 2,501-task AST and relevance splits wired through `scripts/bfcl_campaign.py` | No full 5-repeat campaign recorded yet | Runner ready; no citable full-suite score |
 | Internal head-to-head | `benchmarks/headtohead/`, 7 tasks | Review off: +0.114 and +0.095 over Pi on two models; review on post-fix: +0.029 | Internal result, not an official benchmark |
 | Internal repo corpus | `benchmarks/repo/`, 4 tasks | 4/4 with reviewer tests on; 3/4 with them off | Internal result, not SWE-bench |
 | GAIA | None | None | Not run |
@@ -124,11 +125,11 @@ independent manifests through `score_workspace`; `CaseRunner` and
 
 The kernel must be able to run a suite without the search pipeline, because a
 benchmark result is a property of the answer path. It also must be able to
-call the official checker rather than a local approximation. The kernel is
-infrastructure: `BFCLAdapter` and `scripts/bfcl_campaign.py` now call the
-official single-turn checker, but no official suite has yet produced a
-citable campaign through it. The 20-case BFCL subset above predates the
-kernel and is not a substitute for a full-split run.
+call the official checker rather than a local approximation. `BFCLAdapter`
+and `scripts/bfcl_campaign.py` now call the official single-turn checker,
+and the first 20-task, 5-repeat Ladder A sample is recorded. No full official
+suite has produced a citable campaign yet, and the 20-case BFCL subset above
+predates the kernel. It is not a substitute for a full-split run.
 
 ### 4.2 Workflow graph
 

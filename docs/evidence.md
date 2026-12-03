@@ -75,6 +75,36 @@ benchmark claim: no campaign has yet measured whether `advisory` or
 `evidence.json`, so a future campaign can compare the modes from recorded
 runs instead of asserting a result.
 
+## 5. First citable BFCL campaign (20-task sample, Ladder A)
+
+Command:
+
+```bash
+python -m scripts.bfcl_campaign \
+  --categories simple_python,multiple,parallel,irrelevance \
+  --limit 5 --repeats 5 --grade official --model deepseek-v4.1-flash \
+  --hypothesis "On a 20-task BFCL v4 single-turn sample spanning AST and irrelevance, the SavrenAI harness with validation enabled matches or beats the baseline runner at 5 paired repeats." \
+  --axis bfcl-single-turn-official --out runs/bfcl-first-citable
+```
+
+Pinned commit `9c05664`, model `deepseek-v4.1-flash`, official
+`bfcl-eval==2026.3.23` per-task checker, 5 repeats, 20 tasks.
+
+| Config | Mean | Wilson 95% | Prompt tokens | Completion tokens | Elapsed |
+| --- | --- | --- | --- | --- | --- |
+| Baseline | 0.680 | [0.4615, 0.8405] | 104,583 | 42,306 | 496.4s |
+| Harness | 0.750 | [0.5313, 0.8881] | 906,941 | 297,922 | 2,398.8s |
+
+Paired delta: +0.070 (7 wins, 2 losses, 11 ties). Cost was $0 on the free
+provider.
+
+This satisfies the protocol's citation floor and the pre-registered
+hypothesis. It does not establish a full-suite or leaderboard position. The
+harness gained 7 points on this sample at 8.7x the baseline prompt tokens
+and 4.8x the baseline elapsed time, so cost per pass is the open problem.
+The lean tool prompt and schema validation campaigns test that problem on
+the same tasks.
+
 ## What is not proven
 
 - **World-best.** No independent benchmark, external replication, or
