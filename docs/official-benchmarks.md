@@ -127,9 +127,12 @@ The kernel must be able to run a suite without the search pipeline, because a
 benchmark result is a property of the answer path. It also must be able to
 call the official checker rather than a local approximation. `BFCLAdapter`
 and `scripts/bfcl_campaign.py` now call the official single-turn checker,
-and the first 20-task, 5-repeat Ladder A sample is recorded. No full official
-suite has produced a citable campaign yet, and the 20-case BFCL subset above
-predates the kernel. It is not a substitute for a full-split run.
+and the first 20-task, 5-repeat Ladder A sample is recorded. Campaigns
+journal every record and resume missing task repeats after a crash, and
+tool-kind cases validate their calls against the advertised schema before
+execution. No full official suite has produced a citable campaign yet, and
+the 20-case BFCL subset above predates the kernel. It is not a substitute
+for a full-split run.
 
 ### 4.2 Workflow graph
 

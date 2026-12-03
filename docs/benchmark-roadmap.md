@@ -149,6 +149,12 @@ runs/<run-id>/
   checker-output.txt
 ```
 
+Each baseline and harness record is appended and flushed to its JSONL
+journal as soon as it completes. Rerunning the same command resumes the
+missing `(task, repeat)` pairs instead of starting over. An artifact
+directory pinned to a different model, repeat count, benchmark, or adapter
+is rejected rather than mixed with the new run.
+
 ## 5. Adapter interface
 
 The existing contract stays. New benchmarks convert into `Case` objects with
@@ -223,6 +229,11 @@ expects: Python literals for Python splits, lowercase booleans and object
 literals for JavaScript, and lowercase booleans, arrays, and maps for Java.
 The run records the split, checker, model, seed, timeout, and commit in
 `config.json`.
+
+Tool-kind harness cases validate every call against the advertised JSON
+Schema before execution. A batch with one invalid call is rejected as a
+whole, with one error result per call id, so the model can resubmit it
+without a valid half-batch executing first.
 
 One known upstream limitation is recorded rather than hidden: the pinned
 `bfcl-eval` Java parser drops HashMap initializer bodies and leaves quotes on
