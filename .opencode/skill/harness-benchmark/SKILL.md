@@ -122,6 +122,11 @@ Use this loop for every improvement. One axis at a time.
 python scripts/harness_readiness.py
 python scripts/harness_readiness.py --json
 python scripts/replay_campaign.py runs/<id>
+obench doctor --candidate benchmarks/openbench/savrenai.toml \
+  --model deepseek-v4-flash
+obench legacy run --task make-it-run \
+  --candidate benchmarks/openbench/savrenai.toml \
+  --model deepseek-v4-flash --trials 1 --exec local
 python -m unittest discover -s tests -v
 python .opencode/skill/python-standard/audit_python_standard.py
 python -m scripts.bfcl_campaign --categories simple_python --limit 20 \
@@ -136,6 +141,9 @@ python scripts/benchmark_campaign.py --manifest <manifest.json> \
 BFCL data and checker state, Docker availability, and the newest campaign
 summary. Run it before choosing a benchmark; it prevents planning around a
 suite that cannot run in this checkout.
+
+The OpenBench candidate is unmetered on the OpenCode Go endpoint and the core
+tasks may saturate. A core pass is plumbing evidence, not a global rank.
 
 ## Current gaps to attack, in order
 
