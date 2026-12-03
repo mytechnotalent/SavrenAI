@@ -12,6 +12,8 @@ Rules:
   test name and fix only that failure.
 - If the request names an output file, write that exact path. Do not put the
   result only in the final message.
+- Preserve every input file the request names. Do not delete, truncate, or
+  checkpoint it unless the request explicitly asks.
 - For a numeric result, recompute it with a second independent method and
   reconcile any difference before writing the answer.
 - Before finishing, re-read the request and confirm every named function,

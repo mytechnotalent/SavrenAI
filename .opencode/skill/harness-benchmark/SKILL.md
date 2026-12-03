@@ -165,10 +165,10 @@ tasks may saturate. A core pass is plumbing evidence, not a global rank.
 7. **Code graph.** Repo retrieval must improve recall at equal or lower token
    cost.
 8. **OpenBench differentiation.** The 8-task core tier is 8/8 and saturated.
-   The Terminal-Bench sample is 0/3: a count off by one, a wrong decoded text
-   after deliverable repair, and a missing repaired WAL artifact. The three
-   failures are reasoning, normalization, and side-effect preservation, not
-   missing plumbing. Run more terminal tasks and a paired harness arm before
+   The Terminal-Bench sample is 1/3: `db-wal-recovery` passes after the
+   input-artifact preservation rule, while `count-call-stack` misses by one
+   and `gcode-to-text` decodes the wrong text. The terminal tier is solvable
+   but not saturated. Run more terminal tasks and a paired harness arm before
    using OpenBench as a ranking.
 9. **Duplicate-call pruning.** Implemented and tested, but the controlled
    `multiple` run gained one pass out of fifty with no clear token win. It

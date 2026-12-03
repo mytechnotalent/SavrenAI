@@ -44,6 +44,23 @@ Use `--exec docker` for isolation once the adapter passes a local smoke
 cell. The container image must contain the SavrenAI environment and provider
 key configuration.
 
+## Run a terminal task
+
+```bash
+set -a; source .env; set +a
+obench legacy run \
+  --task terminal-bench/count-call-stack \
+  --candidate benchmarks/openbench/savrenai.toml \
+  --model deepseek-v4-flash --trials 1 \
+  --tasks-dir /path/to/openbench/tasks-imported \
+  --exec local --timeout 900 \
+  --results-path runs/openbench-terminal/results.jsonl
+```
+
+Terminal-Bench tasks may require Node, NumPy, SciPy, or SQLite. Check the
+task workspace and checker before scheduling a cell. Do not schedule tasks
+with a `DROPPED.md`; OpenBench refuses them for a reason.
+
 ## Caveats
 
 - The OpenCode Go endpoint is not routed through OpenBench's counting proxy,

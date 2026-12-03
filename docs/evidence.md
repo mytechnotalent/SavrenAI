@@ -231,17 +231,16 @@ Two imported Terminal-Bench tasks were run locally to test whether the core
 | --- | --- | --- |
 | `terminal-bench/count-call-stack` | fail | 318 unique call sites versus 317 expected. Two independent extraction methods in the agent agreed, so the miss is a task-specific normalization difference, not a parsing crash. |
 | `terminal-bench/gcode-to-text` | fail | After deterministic deliverable repair, `out.txt` exists but does not contain the decoded printed text. The repair closed the missing-file gap; the remaining failure is reasoning. |
-| `terminal-bench/db-wal-recovery` | fail | The repaired `main.db-wal` was missing. The checker requires the repaired WAL file to remain in the workspace, so this is a side-effect preservation failure. |
+| `terminal-bench/db-wal-recovery` | pass | Repaired `main.db-wal` and `recovered.json` matched all recovered WAL rows. The input-artifact preservation rule fixed the earlier missing-WAL failure. |
 
-None of the runs timed out or hit an infrastructure or rate-limit failure.
-The core tier's 8/8 does not transfer to these harder tasks. The harness
-solved the analysis and formatting work in `count-call-stack` but missed the
-exact expected count by one. The deliverable repair changed `gcode-to-text`
-from a missing-file failure to a wrong-content failure, which is the intended
-effect. `db-wal-recovery` shows a different gap: the harness must preserve
-named intermediate artifacts that the checker inspects. `cancel-async-tasks`
-was dropped by OpenBench's admission gate for a load-sensitive checker and
-was not scheduled.
+The terminal sample is 1/3. `count-call-stack` and `gcode-to-text` fail for
+reasoning and normalization reasons, while `db-wal-recovery` passes after the
+artifact preservation rule. None of the runs timed out or hit an
+infrastructure or rate-limit failure. The core tier's 8/8 does not transfer
+to these harder tasks, but the terminal tier is solvable with the right
+deliverable and side-effect discipline. `cancel-async-tasks` was dropped by
+OpenBench's admission gate for a load-sensitive checker and was not
+scheduled.
 
 ## What is not proven
 
