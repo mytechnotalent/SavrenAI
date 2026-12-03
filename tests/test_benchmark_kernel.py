@@ -862,6 +862,69 @@ class HarnessPromptTests(unittest.TestCase):
         self.assertIn("function-calling", agent.messages[0]["content"])
 
 
+class ResumeTests(unittest.TestCase):
+    """Verify completed records are reused across campaigns."""
+
+    def test_completed_records_are_not_rerun(self) -> None:
+        """A second campaign skips every completed task repeat.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            The runner sees each task once.
+        """
+        with tempfile.TemporaryDirectory() as directory:
+            first, second = _resume_probe(directory, _spec(1))
+        self.assertEqual(first, ["a"])
+        self.assertEqual(second, ["a"])
+
+    def test_mismatched_config_is_rejected(self) -> None:
+        """Reusing an artifact directory with a new repeat count fails.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            A ValueError is raised.
+        """
+        with tempfile.TemporaryDirectory() as directory:
+            _resume_probe(directory, _spec(1))
+            with self.assertRaises(ValueError):
+                _resume_probe(directory, _spec(2))
+
+
+def _resume_probe(directory: str, spec: RunSpec) -> tuple[list, list]:
+    """Run the same campaign twice and return the baseline call log.
+
+    Parameters
+    ----------
+    directory : str
+        Artifact directory.
+    spec : RunSpec
+        Protocol inputs.
+
+    Returns
+    -------
+    tuple[list, list]
+        Baseline task ids seen after each campaign.
+    """
+    task = _Task("a")
+    adapter = _Grade([], {"a": True})
+    baseline = _Run({"a": True})
+    harness = _Run({"a": True})
+    run_campaign(adapter, [task], baseline, harness, spec, directory)
+    first = list(baseline.seen)
+    run_campaign(adapter, [task], baseline, harness, spec, directory)
+    return first, list(baseline.seen)
+
+
 class ManifestTests(unittest.TestCase):
     """Verify the workspace adapter against a synthetic manifest."""
 

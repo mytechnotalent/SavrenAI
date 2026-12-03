@@ -806,11 +806,129 @@ def run_campaign(
     """
     if spec.repeats < 1:
         raise ValueError("repeats must be at least 1")
-    baseline = _run_config(adapter, tasks, baseline_runner, spec, "baseline")
-    harness = _run_config(adapter, tasks, harness_runner, spec, "harness")
+    target = _checked_target(out, adapter, spec)
+    context = (adapter, tasks, baseline_runner, harness_runner, spec, target)
+    baseline, harness = _config_pairs(*context)
     summary = build_summary(spec, baseline, harness)
-    write_artifacts(out, adapter, spec, baseline, harness, summary)
+    write_artifacts(target, adapter, spec, baseline, harness, summary)
     return summary
+
+
+def _checked_target(
+    out: Path | str, adapter: BenchmarkAdapter, spec: RunSpec
+) -> Path:
+    """Return a validated artifact directory.
+
+    Parameters
+    ----------
+    out : pathlib.Path or str
+        Artifact directory.
+    adapter : BenchmarkAdapter
+        Suite adapter.
+    spec : RunSpec
+        Protocol inputs.
+
+    Returns
+    -------
+    pathlib.Path
+        The validated directory.
+    """
+    target = Path(out)
+    _check_resume(target, adapter, spec)
+    return target
+
+
+def _config_pairs(
+    adapter: BenchmarkAdapter,
+    tasks: list[Any],
+    baseline_runner: CampaignRunner,
+    harness_runner: CampaignRunner,
+    spec: RunSpec,
+    out: Path,
+) -> tuple[list, list]:
+    """Run both configurations and return their records.
+
+    Parameters
+    ----------
+    adapter : BenchmarkAdapter
+        Suite adapter.
+    tasks : list[Any]
+        Suite tasks.
+    baseline_runner : CampaignRunner
+        Raw-model configuration.
+    harness_runner : CampaignRunner
+        Harness configuration.
+    spec : RunSpec
+        Protocol inputs.
+    out : pathlib.Path
+        Artifact directory.
+
+    Returns
+    -------
+    tuple[list, list]
+        Baseline and harness records.
+    """
+    baseline = _run_config(
+        adapter, tasks, baseline_runner, spec, "baseline", out
+    )
+    harness = _run_config(adapter, tasks, harness_runner, spec, "harness", out)
+    return baseline, harness
+
+
+def _check_resume(out: Path, adapter: BenchmarkAdapter, spec: RunSpec) -> None:
+    """Reject an artifact directory pinned to a different run.
+
+    Parameters
+    ----------
+    out : pathlib.Path
+        Artifact directory.
+    adapter : BenchmarkAdapter
+        Suite adapter.
+    spec : RunSpec
+        Protocol inputs.
+
+    Returns
+    -------
+    None
+        The directory is new or belongs to the same run.
+
+    Raises
+    ------
+    ValueError
+        When the pinned configuration differs.
+    """
+    path = out / "config.json"
+    if not path.exists():
+        return
+    data = json.loads(path.read_text(encoding="utf-8"))
+    for key, value in _resume_fields(adapter, spec).items():
+        if data.get(key) != value:
+            raise ValueError("artifact directory belongs to a different run")
+
+
+def _resume_fields(adapter: BenchmarkAdapter, spec: RunSpec) -> dict[str, Any]:
+    """Return the fields that identify a resumable run.
+
+    Parameters
+    ----------
+    adapter : BenchmarkAdapter
+        Suite adapter.
+    spec : RunSpec
+        Protocol inputs.
+
+    Returns
+    -------
+    dict[str, Any]
+        Pinned field values.
+    """
+    return {
+        "benchmark": spec.benchmark,
+        "version": spec.version,
+        "model": spec.model,
+        "repeats": spec.repeats,
+        "adapter": adapter.name,
+        "adapter_version": adapter.version,
+    }
 
 
 def _run_config(
@@ -819,8 +937,9 @@ def _run_config(
     runner: CampaignRunner,
     spec: RunSpec,
     label: str,
+    out: Path,
 ) -> list[dict[str, Any]]:
-    """Run every task once per repeat for one configuration.
+    """Run every missing task repeat for one configuration.
 
     Parameters
     ----------
@@ -834,17 +953,203 @@ def _run_config(
         Protocol inputs.
     label : str
         Configuration name.
+    out : pathlib.Path
+        Artifact directory holding the resume journal.
 
     Returns
     -------
     list[dict[str, Any]]
         One record per task and repeat.
     """
-    records = []
+    path = _journal_path(out, label)
+    records = _load_records(path)
+    done = _completed(records)
     for index in range(1, spec.repeats + 1):
-        for task in tasks:
-            records.append(_run_one(adapter, task, runner, label, index))
+        added = _run_repeat(adapter, tasks, runner, label, index, done, path)
+        records.extend(added)
     return records
+
+
+def _run_repeat(
+    adapter: BenchmarkAdapter,
+    tasks: list[Any],
+    runner: CampaignRunner,
+    label: str,
+    index: int,
+    done: set[tuple],
+    path: Path,
+) -> list[dict[str, Any]]:
+    """Run one repeat and journal each new record.
+
+    Parameters
+    ----------
+    adapter : BenchmarkAdapter
+        Suite adapter.
+    tasks : list[Any]
+        Suite tasks.
+    runner : CampaignRunner
+        Configuration runner.
+    label : str
+        Configuration name.
+    index : int
+        One-based repeat number.
+    done : set[tuple]
+        Completed task and repeat pairs.
+    path : pathlib.Path
+        Journal path.
+
+    Returns
+    -------
+    list[dict[str, Any]]
+        New records for this repeat.
+    """
+    added = []
+    for task in tasks:
+        record = _missing_record(adapter, task, runner, label, index, done)
+        if record is None:
+            continue
+        added.append(record)
+        _append_record(path, record)
+    return added
+
+
+def _journal_path(out: Path, label: str) -> Path:
+    """Return the incremental journal path for one configuration.
+
+    Parameters
+    ----------
+    out : pathlib.Path
+        Artifact directory.
+    label : str
+        Configuration name.
+
+    Returns
+    -------
+    pathlib.Path
+        Journal path.
+    """
+    return out / f"{label}.jsonl"
+
+
+def _load_records(path: Path) -> list[dict[str, Any]]:
+    """Read completed records, tolerating a partial final line.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        Journal path.
+
+    Returns
+    -------
+    list[dict[str, Any]]
+        Parsed records.
+    """
+    if not path.exists():
+        return []
+    records = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        record = _parse_record(line)
+        if record is not None:
+            records.append(record)
+    return records
+
+
+def _parse_record(line: str) -> dict[str, Any] | None:
+    """Parse one journal line.
+
+    Parameters
+    ----------
+    line : str
+        Serialized record.
+
+    Returns
+    -------
+    dict[str, Any] or None
+        Parsed record, or None for an empty or partial line.
+    """
+    if not line.strip():
+        return None
+    try:
+        return json.loads(line)
+    except json.JSONDecodeError:
+        return None
+
+
+def _completed(records: list[dict[str, Any]]) -> set[tuple]:
+    """Return completed task and repeat pairs.
+
+    Parameters
+    ----------
+    records : list[dict[str, Any]]
+        Journal records.
+
+    Returns
+    -------
+    set[tuple]
+        Completed keys.
+    """
+    return {
+        (str(record.get("task_id", "")), int(record.get("repeat", 0)))
+        for record in records
+    }
+
+
+def _missing_record(
+    adapter: BenchmarkAdapter,
+    task: Any,
+    runner: CampaignRunner,
+    label: str,
+    index: int,
+    done: set[tuple],
+):
+    """Run one task repeat unless the journal already has it.
+
+    Parameters
+    ----------
+    adapter : BenchmarkAdapter
+        Suite adapter.
+    task : Any
+        Suite task.
+    runner : CampaignRunner
+        Configuration runner.
+    label : str
+        Configuration name.
+    index : int
+        One-based repeat number.
+    done : set[tuple]
+        Completed task and repeat pairs.
+
+    Returns
+    -------
+    dict[str, Any] or None
+        New record, or None when the pair is complete.
+    """
+    key = (str(getattr(task, "id", "")), index)
+    if key in done:
+        return None
+    return _run_one(adapter, task, runner, label, index)
+
+
+def _append_record(path: Path, record: dict[str, Any]) -> None:
+    """Append one record to a journal and flush it.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        Journal path.
+    record : dict[str, Any]
+        Run record.
+
+    Returns
+    -------
+    None
+        The record is durable before the next task starts.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    line = json.dumps(record, default=str) + "\n"
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(line)
+        handle.flush()
 
 
 def _run_one(
