@@ -165,11 +165,11 @@ tasks may saturate. A core pass is plumbing evidence, not a global rank.
 7. **Code graph.** Repo retrieval must improve recall at equal or lower token
    cost.
 8. **OpenBench differentiation.** The 8-task core tier is 8/8 and saturated.
-   The Terminal-Bench sample is 0/2: one count off by one, and one wrong
-   decoded text. Deterministic deliverable repair closed the missing-file
-   gap in the second task, so the remaining failures are reasoning and
-   normalization, not deliverable plumbing. Run more terminal tasks and a
-   paired harness arm before using OpenBench as a ranking.
+   The Terminal-Bench sample is 0/3: a count off by one, a wrong decoded text
+   after deliverable repair, and a missing repaired WAL artifact. The three
+   failures are reasoning, normalization, and side-effect preservation, not
+   missing plumbing. Run more terminal tasks and a paired harness arm before
+   using OpenBench as a ranking.
 9. **Duplicate-call pruning.** Implemented and tested, but the controlled
    `multiple` run gained one pass out of fifty with no clear token win. It
    stays off by default until a larger paired run separates it from noise.
