@@ -2590,6 +2590,40 @@ class ToolValidationTests(unittest.TestCase):
         result = agent._run_tool(_call({"a": "x"}))
         self.assertEqual(result[2], "ok")
 
+    def test_invalid_batch_is_rejected_atomically(self) -> None:
+        """One bad call rejects the whole batch before execution.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            Every call id receives the same error result.
+        """
+        agent = _validating_agent()
+        calls = [_batch_call("a", {"a": 1}), _batch_call("b", {"a": "x"})]
+        agent._execute_calls(calls)
+        contents = [item["content"] for item in agent.messages]
+        self.assertEqual(contents.count(_invalid_content()), 2)
+
+    def test_valid_batch_has_no_issues(self) -> None:
+        """A valid batch passes the schema check.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            The issue list is empty.
+        """
+        agent = _validating_agent()
+        calls = [_batch_call("a", {"a": 1}), _batch_call("b", {"a": 2})]
+        self.assertEqual(agent._batch_issues(calls), [])
+
 
 _INT_PARAMETERS = {
     "type": "object",
@@ -2638,3 +2672,37 @@ def _call(arguments: dict) -> dict:
         Function payload with encoded arguments.
     """
     return {"name": "f", "arguments": json.dumps(arguments)}
+
+
+def _batch_call(identifier: str, arguments: dict) -> dict:
+    """Build one full tool call for batch tests.
+
+    Parameters
+    ----------
+    identifier : str
+        Tool-call id.
+    arguments : dict
+        Tool arguments.
+
+    Returns
+    -------
+    dict
+        OpenAI-compatible tool call.
+    """
+    return {"id": identifier, "type": "function", "function": _call(arguments)}
+
+
+def _invalid_content() -> str:
+    """Return the expected batch error payload.
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    -------
+    str
+        Serialized error with the wrong-type issue.
+    """
+    issue = "f: parameter 'a': expected integer, got string"
+    return json.dumps({"error": "invalid tool arguments", "issues": [issue]})

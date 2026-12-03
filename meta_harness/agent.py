@@ -1972,8 +1972,91 @@ class Agent:
         None
             Tool results are appended to the conversation.
         """
+        issues = self._batch_issues(calls)
+        if issues:
+            self._append_batch_error(calls, issues)
+            return
         for call in calls:
             self._append(self._tool_result(call))
+
+    def _batch_issues(self, calls: list[dict[str, Any]]) -> list[str]:
+        """Return schema issues for a whole tool-call batch.
+
+        Parameters
+        ----------
+        calls : list[dict[str, Any]]
+            Model tool calls.
+
+        Returns
+        -------
+        list[str]
+            Issues from every call, empty when the batch can run.
+        """
+        if not self.validate_tools:
+            return []
+        issues: list[str] = []
+        for call in calls:
+            issues.extend(self._call_issues(call))
+        return issues
+
+    def _call_issues(self, call: dict[str, Any]) -> list[str]:
+        """Return schema issues for one tool call.
+
+        Parameters
+        ----------
+        call : dict[str, Any]
+            Model tool call.
+
+        Returns
+        -------
+        list[str]
+            Prefixed issues for the call.
+        """
+        function = call.get("function") or {}
+        name = function.get("name", "")
+        arguments, error = _parse_arguments(function)
+        if error:
+            return [f"{name}: {error}"]
+        return self._prefixed_issues(name, arguments)
+
+    def _prefixed_issues(self, name: str, arguments: Any) -> list[str]:
+        """Prefix schema issues with the tool name.
+
+        Parameters
+        ----------
+        name : str
+            Tool name.
+        arguments : Any
+            Parsed arguments.
+
+        Returns
+        -------
+        list[str]
+            Prefixed issues.
+        """
+        issues = self._argument_issues(name, arguments)
+        return [f"{name}: {issue}" for issue in issues]
+
+    def _append_batch_error(
+        self, calls: list[dict[str, Any]], issues: list[str]
+    ):
+        """Append one error result per rejected call.
+
+        Parameters
+        ----------
+        calls : list[dict[str, Any]]
+            Rejected model tool calls.
+        issues : list[str]
+            Schema issues.
+
+        Returns
+        -------
+        None
+            A tool result is appended for every call id.
+        """
+        content = _invalid_tool_message(issues)
+        for call in calls:
+            self._append(_tool_message(call["id"], content))
 
     def _tool_result(self, call: dict[str, Any]) -> dict[str, Any]:
         """Execute one tool call safely.
@@ -2374,6 +2457,24 @@ def _invalid_tool_message(issues: list[str]) -> str:
         JSON error payload.
     """
     return json.dumps({"error": "invalid tool arguments", "issues": issues})
+
+
+def _tool_message(identifier: str, content: str) -> dict[str, str]:
+    """Build one tool-result message.
+
+    Parameters
+    ----------
+    identifier : str
+        Tool-call id.
+    content : str
+        Result text.
+
+    Returns
+    -------
+    dict[str, str]
+        Tool-result message.
+    """
+    return {"role": "tool", "tool_call_id": identifier, "content": content}
 
 
 def _repair_tool_calls(message: dict[str, Any]) -> None:
