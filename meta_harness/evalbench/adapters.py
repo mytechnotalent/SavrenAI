@@ -234,11 +234,58 @@ def _openai_parameters(parameters: dict[str, Any]) -> dict[str, Any]:
         JSON Schema-compatible parameters.
     """
     payload = dict(parameters)
-    if payload.get("type") == "dict":
-        payload["type"] = "object"
+    if payload.get("type"):
+        payload["type"] = _openai_type(payload["type"])
     if payload.get("properties"):
         payload["properties"] = _openai_properties(payload["properties"])
+    if payload.get("items"):
+        payload["items"] = _openai_parameters(payload["items"])
     return payload
+
+
+_OPENAI_TYPES = {
+    "int": "integer",
+    "float": "number",
+    "double": "number",
+    "number": "number",
+    "str": "string",
+    "String": "string",
+    "char": "string",
+    "bool": "boolean",
+    "list": "array",
+    "tuple": "array",
+    "ArrayList": "array",
+    "Array": "array",
+    "Queue": "array",
+    "Stack": "array",
+    "Set": "array",
+    "dict": "object",
+    "HashMap": "object",
+    "Hashtable": "object",
+    "object": "object",
+    "any": "string",
+    "Any": "string",
+    "byte": "integer",
+    "short": "integer",
+    "long": "integer",
+    "Bigint": "integer",
+}
+
+
+def _openai_type(declared: str) -> str:
+    """Map a BFCL type name to a JSON Schema type.
+
+    Parameters
+    ----------
+    declared : str
+        BFCL declared type.
+
+    Returns
+    -------
+    str
+        JSON Schema type name.
+    """
+    return _OPENAI_TYPES.get(str(declared), str(declared))
 
 
 def _openai_properties(properties: dict[str, Any]) -> dict[str, Any]:

@@ -21,6 +21,7 @@ from meta_harness.evalbench.kernel import RunSpec
 from meta_harness.evalbench.kernel import TaskOutcome
 from meta_harness.evalbench.kernel import WorkspaceRunner
 from meta_harness.evalbench.kernel import _flag_scope
+from meta_harness.evalbench.kernel import config_payload
 from meta_harness.evalbench.kernel import exit_gate
 from meta_harness.evalbench.kernel import load_manifest_tasks
 from meta_harness.evalbench.kernel import paired_delta
@@ -55,6 +56,14 @@ _ENTRY = {
     "test": "test_pkg.py",
     "prompt": "implement value",
 }
+
+
+class _Configured:
+    """Adapter double that declares a pinned suite configuration."""
+
+    name = "suite"
+    version = "1"
+    config = {"categories": ["a"]}
 
 
 class _Task:
@@ -111,6 +120,47 @@ class _Rooted:
             Scored record with the root text.
         """
         return {"answer": str(self.root)}
+
+
+class _WrappedTask:
+    """Suite task that carries an evalbench case."""
+
+    def __init__(self, task_id: str, case: Case) -> None:
+        """Store the task id and case.
+
+        Parameters
+        ----------
+        task_id : str
+            Task identifier.
+        case : Case
+            Underlying benchmark case.
+
+        Returns
+        -------
+        None
+            The wrapper is ready.
+        """
+        self.id = task_id
+        self.case = case
+
+
+class _EchoCase:
+    """Case runner that echoes the case prompt."""
+
+    def run_case(self, case: Case) -> dict:
+        """Return the case prompt as the answer.
+
+        Parameters
+        ----------
+        case : Case
+            Benchmark case.
+
+        Returns
+        -------
+        dict
+            Scored record with the prompt text.
+        """
+        return {"answer": case.prompt}
 
 
 class _Run:
@@ -543,6 +593,23 @@ def _summary(cost: float = 0.0, delta: float = 0.5) -> dict:
 class CampaignTests(unittest.TestCase):
     """Verify the paired campaign loop and artifacts."""
 
+    def test_config_payload_includes_adapter_config(self) -> None:
+        """A declared adapter configuration is pinned in the artifact.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            The split configuration is recorded beside the adapter identity.
+        """
+        spec = RunSpec("b", "1", "m")
+        payload = config_payload(_Configured(), spec)
+        self.assertEqual(payload["adapter_config"], {"categories": ["a"]})
+        self.assertEqual(payload["adapter_version"], "1")
+
     def test_campaign_writes_artifacts(self) -> None:
         """A full campaign writes every protocol artifact.
 
@@ -903,6 +970,24 @@ class CaseBridgeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             outcome = CaseRunner(_Rooted).run(task, Path(directory), "do it")
         self.assertEqual(outcome.answer, directory)
+
+    def test_case_bridge_unwraps_task_case(self) -> None:
+        """A suite wrapper is unwrapped before the case runner sees it.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            The runner reads the wrapped case prompt.
+        """
+        case = Case("c1", "reasoning", "hello")
+        task = _WrappedTask("c1", case)
+        with tempfile.TemporaryDirectory() as directory:
+            outcome = CaseRunner(_EchoCase()).run(task, Path(directory), "")
+        self.assertEqual(outcome.answer, "hello")
 
 
 class WorkspaceRunnerTests(unittest.TestCase):

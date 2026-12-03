@@ -451,7 +451,7 @@ class CaseRunner:
             Answer, calls, usage, and error text.
         """
         runner = self._runner_for(workspace)
-        return _outcome_of(runner.run_case(task))
+        return _outcome_of(runner.run_case(_case_of(task)))
 
     def _runner_for(self, workspace: Path) -> Any:
         """Resolve the runner for one workspace.
@@ -1099,6 +1099,22 @@ def _outcome_fields(outcome: TaskOutcome) -> dict[str, Any]:
     return payload
 
 
+def _case_of(task: Any) -> Any:
+    """Unwrap a suite task that carries an evalbench case.
+
+    Parameters
+    ----------
+    task : Any
+        Case or a wrapper exposing a ``case`` attribute.
+
+    Returns
+    -------
+    Any
+        Underlying evalbench case.
+    """
+    return getattr(task, "case", task)
+
+
 def _outcome_of(record: dict[str, Any]) -> TaskOutcome:
     """Convert an evalbench run record into a task outcome.
 
@@ -1700,9 +1716,28 @@ def config_payload(adapter: BenchmarkAdapter, spec: RunSpec) -> dict[str, Any]:
         Pinned benchmark and run configuration.
     """
     payload = _spec_payload(spec)
-    payload["adapter"] = adapter.name
-    payload["adapter_version"] = adapter.version
+    payload.update(_adapter_payload(adapter))
     payload["citable_repeats"] = CITABLE_REPEATS
+    return payload
+
+
+def _adapter_payload(adapter: BenchmarkAdapter) -> dict[str, Any]:
+    """Render adapter identity and any declared suite configuration.
+
+    Parameters
+    ----------
+    adapter : BenchmarkAdapter
+        Suite adapter.
+
+    Returns
+    -------
+    dict[str, Any]
+        Adapter name, version, and optional configuration.
+    """
+    payload = {"adapter": adapter.name, "adapter_version": adapter.version}
+    extra = getattr(adapter, "config", None)
+    if extra:
+        payload["adapter_config"] = extra
     return payload
 
 

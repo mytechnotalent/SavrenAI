@@ -78,12 +78,36 @@ def _check_host(host):
     None
         Every resolved address is public.
     """
+    for address in _resolved_addresses(host):
+        _check_address(address)
+
+
+def _resolved_addresses(host):
+    """Resolve a host and require at least one address.
+
+    Parameters
+    ----------
+    host : str
+        Hostname or literal address.
+
+    Returns
+    -------
+    set[str]
+        Resolved address strings.
+
+    Raises
+    ------
+    UrlPolicyError
+        When resolution fails or returns no addresses.
+    """
     try:
         infos = socket.getaddrinfo(host, None)
     except OSError as exc:
         raise UrlPolicyError(f"cannot resolve host: {host}") from exc
-    for address in {info[4][0] for info in infos}:
-        _check_address(address)
+    addresses = {info[4][0] for info in infos}
+    if not addresses:
+        raise UrlPolicyError(f"cannot resolve host: {host}")
+    return addresses
 
 
 def _check_address(text):

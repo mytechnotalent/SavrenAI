@@ -61,6 +61,34 @@ BFCL_ANSWERS = [
     {"id": "f1", "ground_truth": [{"get_weather": {"city": ["SF"]}}]},
 ]
 
+
+_TYPED_PARAMS = {
+    "type": "dict",
+    "properties": {
+        "m": {"type": "HashMap"},
+        "a": {"type": "Array", "items": {"type": "String"}},
+        "b": {"type": "boolean"},
+    },
+}
+
+
+def _typed_entry() -> dict:
+    """Return a BFCL entry with Java and JavaScript type names.
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    -------
+    dict
+        BFCL entry with container and scalar parameters.
+    """
+    function = {"name": "f", "parameters": _TYPED_PARAMS}
+    question = [[{"role": "user", "content": "Use the tool"}]]
+    return {"id": "x", "question": question, "function": [function]}
+
+
 GAIA_ENTRY = {
     "task_id": "g1",
     "Question": "What is 2+2?",
@@ -654,6 +682,25 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(schema["type"], "function")
         self.assertEqual(schema["function"]["name"], "get_weather")
         self.assertEqual(schema["function"]["parameters"]["type"], "object")
+
+    def test_bfcl_schema_maps_language_types(self) -> None:
+        """Java and JavaScript type names convert to JSON Schema.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            Container and scalar types are normalized.
+        """
+        entry = _typed_entry()
+        case = bfcl_cases([entry])[0]
+        props = case.schemas[0]["function"]["parameters"]["properties"]
+        self.assertEqual(props["m"]["type"], "object")
+        self.assertEqual(props["a"]["items"]["type"], "string")
+        self.assertEqual(props["b"]["type"], "boolean")
 
     def test_gaia_mapping(self) -> None:
         """A GAIA entry maps to an exact-scored QA case.

@@ -18,6 +18,8 @@ System diagrams live in [ARCH.md](ARCH.md); benchmark coverage is planned in
 - `meta_harness/evidence_graph.py` - deterministic claim-to-artifact checks.
 - `meta_harness/evalbench/kernel.py` - benchmark adapter contract, paired
   campaign runner, and citable artifact writer.
+- `meta_harness/evalbench/bfcl.py` - BFCL v4 single-turn loader, language
+  aware call serialization, and official per-task checker.
 - `meta_harness/prompts/` - stage prompts loaded at runtime.
 - `meta_harness/agent.py` - bounded tool loop for answer mode.
 - `meta_harness/tools.py` - read / write / edit / bash / web / browser tools.

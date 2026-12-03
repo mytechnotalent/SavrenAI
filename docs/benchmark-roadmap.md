@@ -13,6 +13,7 @@ diagrams are in [ARCH.md](../ARCH.md).
 | Suite | Location | Axis | Size |
 | --- | --- | --- | --- |
 | BFCL v4 simple-python | `benchmarks/eval/cases/bfcl_simple_python_20.jsonl` | single-turn function calling | 20 |
+| BFCL v4 single-turn | `bfcl_eval` bundled data via `scripts/bfcl_campaign.py` | official AST and relevance function calling | 2,501 |
 | Smoke | `benchmarks/eval/cases/smoke.jsonl` | deterministic tool and text cases | 6 |
 | Head-to-head | `benchmarks/headtohead/` | single-file Python coding | 7 |
 | Repo | `benchmarks/repo/` | multi-file Python coding | 4 |
@@ -27,7 +28,8 @@ The blind spots are concrete:
 - No multi-turn policy or conversational state tracking.
 - No prompt-injection or tool-hijack resistance.
 - No agentic terminal or shell work.
-- No non-Python language coverage.
+- No measured non-Python language result yet; the Java and JavaScript
+  single-turn splits are wired but not yet run in a citable campaign.
 - No long-context retrieval or compaction pressure.
 - No reliability, cost, or determinism metrics beyond elapsed time.
 
@@ -55,13 +57,15 @@ on a judge model that may drift.
 
 | Benchmark | Axis | Oracle | Wiring | Exit gate |
 | --- | --- | --- | --- | --- |
-| BFCL v4 full splits | multiple, parallel, irrelevance, multi-turn, long-context, format sensitivity, REST, SQL, Java, JavaScript | official `bfcl-eval` | extend `adapters.py` | every split runs; local scorer agrees with official on a sample |
+| BFCL v4 single-turn splits | multiple, parallel, irrelevance, live, Java, JavaScript | official `bfcl-eval` entry checkers | `meta_harness/evalbench/bfcl.py` and `scripts/bfcl_campaign.py` | every split runs; local scorer agrees with official on a sample |
 | AgentDojo | prompt injection and tool hijack | deterministic utility and security checks | new adapter and runner | utility under attack reported separately from clean utility |
 | tau-bench / tau2-bench | multi-turn policy adherence with a simulated user | deterministic database and policy checks | new adapter with user-simulator client | pass^5 on at least one domain |
 | EvalPlus (HumanEval+, MBPP+) | pure code synthesis | expanded unit tests | new adapter | harness not worse than baseline at 5 repeats |
 
 BFCL is first because the adapter and official checker already exist. The
-other three cover axes nothing else touches.
+single-turn AST and relevance splits are wired; multi-turn and agentic
+splits are deferred until the single-turn campaign is measured. The other
+three benchmarks cover axes nothing else touches.
 
 ### Tier 2 - needs Docker
 
@@ -191,6 +195,41 @@ python scripts/benchmark_campaign.py --manifest benchmarks/repo/manifest.json \
 `--require-gate` exits non-zero unless the run is citable, meets the
 registered `--min-delta`, and stays under `--max-cost`.
 
+### BFCL official runner
+
+The BFCL adapter loads the split files bundled with `bfcl-eval`, converts
+each entry to a `Case`, and grades every run with the benchmark's own
+`_evaluate_single_ast_entry` or `_evaluate_single_relevance_entry`. Install
+the optional checker with `pip install -e ".[bfcl]"`, or pass `--data-root`
+when the data is already available.
+
+```bash
+python -m scripts.bfcl_campaign --categories simple_python --limit 20 \
+  --repeats 5 --grade official --hypothesis "<claim>" --require-gate
+python -m scripts.bfcl_campaign --categories python --limit 50 \
+  --repeats 5 --grade official --out runs/bfcl-python
+```
+
+Named collections are `single_turn` (all 13 categories), `python` (all
+Python categories), `live`, and `non_live`. A comma list such as
+`simple_python,live_multiple,irrelevance` is also accepted. Supported
+single-turn categories are `simple_python`, `simple_java`,
+`simple_javascript`, `multiple`, `parallel`, `parallel_multiple`,
+`irrelevance`, `live_simple`, `live_multiple`, `live_parallel`,
+`live_parallel_multiple`, `live_irrelevance`, and `live_relevance`.
+
+Tool calls are rendered back into the call syntax the official decoder
+expects: Python literals for Python splits, lowercase booleans and object
+literals for JavaScript, and lowercase booleans, arrays, and maps for Java.
+`scr-*.jsonl` is not used; the run records the split, checker, model, seed,
+timeout, and commit in `config.json`.
+
+One known upstream limitation is recorded rather than hidden: the pinned
+`bfcl-eval` Java parser drops HashMap initializer bodies, so Java tasks whose
+only acceptable argument is a HashMap cannot pass even with a correct call.
+Those tasks stay in the run and are scored as failures by the official
+checker. Multi-turn and agentic BFCL categories are not wired.
+
 ## 6. Graph engineering
 
 "Graph engineering" covers two separate ideas here. Both must be measured
@@ -249,7 +288,9 @@ the repo corpus resolve rate does not regress.
 | 5 | Red team, reliability, overhead, determinism | zero escapes; crash-free and overhead gates met |
 
 Phase 0 is complete as infrastructure, not as a result: no official suite
-has yet produced a citable campaign through it. Phase 1 is next.
+has yet produced a citable campaign through it. Phase 1 is in progress: the
+BFCL single-turn adapter and official per-task checker are implemented and
+tested offline, but no full-split, 5-repeat campaign has been recorded yet.
 
 ## 8. Out of scope
 

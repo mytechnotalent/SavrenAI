@@ -17,7 +17,7 @@ project and pinned by version or commit in the run manifest.
 
 | Benchmark | Official home | Axis | Local state |
 | --- | --- | --- | --- |
-| BFCL v4 | `ShishirPatil/gorilla`, `berkeley-function-call-leaderboard`; leaderboard at `gorilla.cs.berkeley.edu/leaderboard.html`; `bfcl-eval` | Function calling, multi-turn, parallel, irrelevance, long context, agentic tool use | 20-case simple-python subset at `benchmarks/eval/cases/bfcl_simple_python_20.jsonl`; full splits not vendored |
+| BFCL v4 | `ShishirPatil/gorilla`, `berkeley-function-call-leaderboard`; leaderboard at `gorilla.cs.berkeley.edu/leaderboard.html`; `bfcl-eval==2026.3.23` | Function calling, multi-turn, parallel, irrelevance, long context, agentic tool use | 20-case simple-python subset at `benchmarks/eval/cases/bfcl_simple_python_20.jsonl`; full single-turn data packaged with `bfcl-eval` and run through `scripts/bfcl_campaign.py`; multi-turn and agentic splits not wired |
 | GAIA | `gaia-benchmark/GAIA` on Hugging Face; gated; leaderboard Space | General assistant tasks with tools and files | Not vendored, not run |
 | GAIA2 / ARE | Meta and Hugging Face release; `are` framework | Actions in a simulated phone environment | Not vendored, not run |
 | SWE-bench | `swe-bench/swe-bench`; `swebench.com`; Lite, Verified, Multimodal splits | Repository issue resolution | Not vendored; `benchmarks/repo/` is internal, not SWE-bench |
@@ -42,7 +42,8 @@ This is the honest scoreboard. It is not a leaderboard position.
 
 | Benchmark | What we ran | Result | Status |
 | --- | --- | --- | --- |
-| BFCL v4 simple-python | 20-case subset, official `bfcl-eval` | 0.517 vs 0.567 baseline on hy4-flash-free, 3 repeats; 0.90 vs 0.90 on deepseek-v4.1-flash, 1 repeat | Parity on a small subset; not comparable to the full leaderboard |
+| BFCL v4 single-python | 20-case subset, official `bfcl-eval` | 0.517 vs 0.567 baseline on hy4-flash-free, 3 repeats; 0.90 vs 0.90 on deepseek-v4.1-flash, 1 repeat | Parity on a small subset; not comparable to the full leaderboard |
+| BFCL v4 single-turn | Full 2,501-task AST and relevance splits; adapter, language serialization, and official per-task checker implemented; offline tests pass | No 5-repeat campaign recorded yet | Runner ready; no citable score |
 | Internal head-to-head | `benchmarks/headtohead/`, 7 tasks | Review off: +0.114 and +0.095 over Pi on two models; review on post-fix: +0.029 | Internal result, not an official benchmark |
 | Internal repo corpus | `benchmarks/repo/`, 4 tasks | 4/4 with reviewer tests on; 3/4 with them off | Internal result, not SWE-bench |
 | GAIA | None | None | Not run |
@@ -124,8 +125,10 @@ independent manifests through `score_workspace`; `CaseRunner` and
 The kernel must be able to run a suite without the search pipeline, because a
 benchmark result is a property of the answer path. It also must be able to
 call the official checker rather than a local approximation. The kernel is
-infrastructure: no official suite has yet produced a citable campaign
-through it.
+infrastructure: `BFCLAdapter` and `scripts/bfcl_campaign.py` now call the
+official single-turn checker, but no official suite has yet produced a
+citable campaign through it. The 20-case BFCL subset above predates the
+kernel and is not a substitute for a full-split run.
 
 ### 4.2 Workflow graph
 

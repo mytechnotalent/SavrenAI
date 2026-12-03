@@ -79,6 +79,7 @@ flowchart LR
 | `meta_harness/pipeline.py` | Adversarial search loop |
 | `meta_harness/evidence_graph.py` | Claim-to-artifact provenance check after gate 2 |
 | `meta_harness/evalbench/kernel.py` | Adapter contract, paired campaign runner, citable artifacts |
+| `meta_harness/evalbench/bfcl.py` | BFCL v4 single-turn loader, call serialization, official checker |
 | `meta_harness/docker_gate.py` | Container gate, fail-closed |
 | `meta_harness/evalbench/` | Baseline and harness runners, scorers, reports |
 | `meta_harness/deliverables.py` | Requested-file and test-claim checks |
@@ -317,12 +318,18 @@ flowchart TD
     REC --> SCORE["score_case<br/>contains, exact, regex, numeric, tool_call"]
     SCORE --> REPORT["report.compare<br/>repeat_stats, Wilson interval"]
     REPORT --> DOCS["evidence.md<br/>evaluation-report.md"]
-    REC --> OFFICIAL["scripts/bfcl_official.py<br/>official bfcl-eval checker"]
+    REC --> KERNEL["evalbench/kernel.py<br/>paired campaign and artifacts"]
+    KERNEL --> BFCL["evalbench/bfcl.py<br/>official BFCL single-turn checker"]
+    BFCL --> DOCS
+    REC --> OFFICIAL["scripts/bfcl_official.py<br/>batch official checker"]
     OFFICIAL --> DOCS
 ```
 
 Every record keeps enough detail to recompute the score offline without
-calling the model again.
+calling the model again. `scripts/benchmark_campaign.py` drives the kernel
+for case and workspace suites; `scripts/bfcl_campaign.py` drives it for the
+BFCL single-turn splits and renders each tool call back into the Python,
+Java, or JavaScript syntax the official decoder accepts.
 
 ## 9. Planned: workflow graph (Phase 2)
 

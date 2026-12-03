@@ -86,6 +86,24 @@ class UrlPolicyTests(unittest.TestCase):
         with self.assertRaises(UrlPolicyError):
             validate_url("http://169.254.169.254/latest")
 
+    def test_empty_resolution_is_rejected(self) -> None:
+        """Reject a host that resolves to no addresses.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            UrlPolicyError is raised instead of accepting the host.
+        """
+        with patch(
+            "meta_harness.url_policy.socket.getaddrinfo", return_value=[]
+        ):
+            with self.assertRaises(UrlPolicyError):
+                validate_url("https://example.com")
+
     def test_private_dns_resolution_is_rejected(self) -> None:
         """Reject a hostname that resolves to a private address.
 
