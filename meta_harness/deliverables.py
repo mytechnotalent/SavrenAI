@@ -36,6 +36,10 @@ _FILENAME = re.compile(
     r"(?:file|script|report)\s+(?:named\s+|called\s+)" + _PATH,
     re.I,
 )
+_OUTPUT = re.compile(
+    r"(?:\bto|\binto|\bas)\s+[`\"']?([A-Za-z0-9_./-]+\.[A-Za-z0-9]+)",
+    re.I,
+)
 _TEST_CLAIM = re.compile(
     r"\b(?:tests?|test suite)\b[^.\n]{0,40}\b(?:pass|passed|passing|green)\b",
     re.I,
@@ -112,6 +116,7 @@ def _requested_paths(text: str) -> list[str]:
     """
     paths = [match.group(1) for match in _REQUEST.finditer(text)]
     paths.extend(match.group(1) for match in _FILENAME.finditer(text))
+    paths.extend(match.group(1) for match in _OUTPUT.finditer(text))
     return list(dict.fromkeys(paths))
 
 

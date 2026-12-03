@@ -3,6 +3,7 @@
 import unittest
 
 from meta_harness.deliverables import deliverable_issues
+from meta_harness.deliverables import requested_paths
 
 _VERIFIED = "Status: completed and verified."
 
@@ -26,6 +27,25 @@ def _test_trace() -> list[dict]:
             "arguments": {"command": "python -m unittest"},
         }
     ]
+
+
+class RequestedPathTests(unittest.TestCase):
+    """Verify destination phrases are parsed as requested files."""
+
+    def test_output_destination_is_requested(self) -> None:
+        """A write-to path is recognized.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+            The destination path is returned.
+        """
+        prompt = "Write the fitted peak parameters to `results.json`."
+        self.assertEqual(requested_paths(prompt), ["results.json"])
 
 
 class MissingFileTests(unittest.TestCase):
