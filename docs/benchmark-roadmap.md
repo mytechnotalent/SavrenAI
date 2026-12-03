@@ -325,8 +325,9 @@ the repo corpus resolve rate does not regress.
 Phase 0 is complete as infrastructure, not as a result. Phase 1 is in
 progress: the BFCL single-turn adapter and official per-task checker are
 implemented, and a 40-task, 5-repeat Ladder A sample is recorded in
-`evidence.md` with a +0.200 paired delta. The full 2,501-task single-turn
-split has not been run yet.
+`evidence.md` with a +0.200 paired delta. The OpenBench candidate solves 8/8
+core tasks in one unmetered local trial, which is plumbing evidence. The
+full 2,501-task single-turn split has not been run yet.
 
 ## 8. Out of scope
 

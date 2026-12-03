@@ -173,6 +173,38 @@ the model combines what the checker expects as separate calls (`parallel_3`,
 duplicate cases but was not enabled in this run. The sample is 40 tasks, not
 the full 2,501-task split.
 
+## 6. OpenBench core smoke (8 tasks, 1 trial)
+
+OpenBench is a harness benchmark: it holds the model and task fixed, runs
+the harness in a disposable workspace, and lets only `checker.sh` decide
+success. SavrenAI is wired through
+`benchmarks/openbench/savrenai.toml`.
+
+```bash
+set -a; source .env; set +a
+obench legacy run \
+  --task make-it-run,fix-failing-test,add-feature,make-ci-green,build-a-cli,misleading-error,taskflow,webcore \
+  --candidate benchmarks/openbench/savrenai.toml \
+  --model deepseek-v4-flash --trials 1 --exec local --timeout 900
+```
+
+Pinned candidate commit `dfb359d`, model `deepseek-v4.1-flash` through the
+OpenCode Go endpoint, one trial, local execution.
+
+| Harness | Solved | Wilson 95% | Mean wall |
+| --- | --- | --- | --- |
+| SavrenAI | 8/8 (100%) | [0.676, 1.000] | 63.6s |
+
+Failure taxonomy: zero wrong answers, timeouts, rate limits, infra failures,
+or stalls. `make-it-run`, `fix-failing-test`, `add-feature`, `make-ci-green`,
+`build-a-cli`, `misleading-error`, `taskflow`, and `webcore` all passed.
+
+This is plumbing evidence, not a global rank. The core tier is small and may
+saturate, the run is one trial, the token basis is unmetered because OpenCode
+Go is not routed through OpenBench's counting proxy, and there is no paired
+harness arm with the same model. The Terminal-Bench imported tier is the
+differentiating tier and needs Docker.
+
 ## What is not proven
 
 - **World-best.** No independent benchmark, external replication, or

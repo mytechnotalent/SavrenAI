@@ -164,6 +164,9 @@ tasks may saturate. A core pass is plumbing evidence, not a global rank.
    run, not by intuition.
 7. **Code graph.** Repo retrieval must improve recall at equal or lower token
    cost.
+8. **OpenBench differentiation.** The 8-task core tier is 8/8 and saturated.
+   Run the Terminal-Bench imported tier with Docker and a paired harness arm
+   before using OpenBench as a ranking.
 
 ## Checklist
 

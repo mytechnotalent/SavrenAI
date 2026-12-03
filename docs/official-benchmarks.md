@@ -18,6 +18,7 @@ project and pinned by version or commit in the run manifest.
 | Benchmark | Official home | Axis | Local state |
 | --- | --- | --- | --- |
 | BFCL v4 | `ShishirPatil/gorilla`, `berkeley-function-call-leaderboard`; leaderboard at `gorilla.cs.berkeley.edu/leaderboard.html`; `bfcl-eval==2026.3.23` | Function calling, multi-turn, parallel, irrelevance, long context, agentic tool use | 20-case simple-python subset at `benchmarks/eval/cases/bfcl_simple_python_20.jsonl`; full single-turn data packaged with `bfcl-eval` and run through `scripts/bfcl_campaign.py`; multi-turn and agentic splits not wired |
+| OpenBench | `minghinmatthewlam/openbench`; `openbench.run` | Coding-agent harness comparison with fixed model and task | Candidate manifest at `benchmarks/openbench/savrenai.toml`; 8/8 core tasks on one local trial |
 | GAIA | `gaia-benchmark/GAIA` on Hugging Face; gated; leaderboard Space | General assistant tasks with tools and files | Not vendored, not run |
 | GAIA2 / ARE | Meta and Hugging Face release; `are` framework | Actions in a simulated phone environment | Not vendored, not run |
 | SWE-bench | `swe-bench/swe-bench`; `swebench.com`; Lite, Verified, Multimodal splits | Repository issue resolution | Not vendored; `benchmarks/repo/` is internal, not SWE-bench |
@@ -44,6 +45,7 @@ This is the honest scoreboard. It is not a leaderboard position.
 | --- | --- | --- | --- |
 | BFCL v4 single-python | 20-case subset, official `bfcl-eval` | 0.517 vs 0.567 baseline on hy4-flash-free, 3 repeats; 0.90 vs 0.90 on deepseek-v4.1-flash, 1 repeat | Parity on a small subset; not comparable to the full leaderboard |
 | BFCL v4 single-turn | 40-task sample (10 each from `simple_python`, `multiple`, `parallel`, `irrelevance`), official checker, 5 repeats, commit `f796d92` | Harness 0.890 vs baseline 0.690, paired delta +0.200 (16 wins, 0 losses, 24 ties); 3,686 harness prompt tokens per pass | Citable Ladder A sample; not a full-suite score |
+| OpenBench core | 8 tasks, 1 trial, local, commit `dfb359d`, model `deepseek-v4.1-flash` | 8/8 (100%), Wilson [0.676, 1.000], mean wall 63.6s | Plumbing evidence; unmetered; core tier may saturate; not a global rank |
 | BFCL v4 full single-turn | 2,501-task AST and relevance splits wired through `scripts/bfcl_campaign.py` | No full 5-repeat campaign recorded yet | Runner ready; no citable full-suite score |
 | Internal head-to-head | `benchmarks/headtohead/`, 7 tasks | Review off: +0.114 and +0.095 over Pi on two models; review on post-fix: +0.029 | Internal result, not an official benchmark |
 | Internal repo corpus | `benchmarks/repo/`, 4 tasks | 4/4 with reviewer tests on; 3/4 with them off | Internal result, not SWE-bench |
@@ -59,9 +61,10 @@ This is the honest scoreboard. It is not a leaderboard position.
 
 Bottom line: SavrenAI has no official leaderboard rank, no full official
 suite result, and no independent reproduction. Any "#1" claim today would be
-false. The measured evidence supports a narrower statement: on a 20-case
-BFCL subset the harness is at parity with its baseline model, and on small
-internal corpora it beats Pi in the review-off configuration.
+false. The measured evidence supports a narrower statement: on a 40-task
+BFCL single-turn sample the harness beats its baseline by +0.200 paired, and
+on the OpenBench core tier it solves 8/8 in one unmetered trial. The core
+tier is small and may saturate, so it is plumbing evidence, not a rank.
 
 ## 3. What "#1 in the world" must mean
 
