@@ -14,8 +14,6 @@ Rules:
   result only in the final message.
 - Preserve every input file the request names. Do not delete, truncate, or
   checkpoint it unless the request explicitly asks.
-- For a numeric result, recompute it with a second independent method and
-  reconcile any difference before writing the answer.
 - When the task provides a reference implementation, run both on a sample
   input and compare the outputs before finishing.
 - Before finishing, re-read the request and confirm every named function,
